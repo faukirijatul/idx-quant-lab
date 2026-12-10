@@ -1,0 +1,83 @@
+"""Repositories: typed access to each collection, backend-agnostic."""
+from __future__ import annotations
+
+import json
+
+from app.core import paths
+from app.core.logging import get_logger
+
+log = get_logger("db.repos")
+
+CONFIG = "config"
+SIGNALS = "signals"
+HISTORY = "history"
+BACKTESTS = "backtests"
+
+CONFIG_ID = "live"
+LATEST_ID = "latest"
+
+
+def _clean(doc: dict | None) -> dict | None:
+    if doc is None:
+        return None
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+
+class ConfigRepository:
+    """Live engine configuration (mode, capital, holdings, ...)."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def get(self) -> dict | None:
+        return _clean(self.store.get(CONFIG, CONFIG_ID))
+
+    def save(self, config: dict) -> None:
+        self.store.put(CONFIG, CONFIG_ID, config)
+
+    def seed_if_empty(self, default: dict) -> dict:
+        """Load config; on first run seed it from default (or config file)."""
+        current = self.get()
+        if current:
+            return current
+        seed = dict(default)
+        if paths.LIVE_CONFIG.exists():
+            try:
+                seed.update(json.loads(paths.LIVE_CONFIG.read_text()))
+            except Exception:  # noqa: BLE001
+                pass
+        self.save(seed)
+        return seed
+
+
+class SignalRepository:
+    """Latest live state + append-only audit history."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def latest(self) -> dict | None:
+        return _clean(self.store.get(SIGNALS, LATEST_ID))
+
+    def save(self, state: dict, history: dict) -> None:
+        self.store.put(SIGNALS, LATEST_ID, state)
+        self.store.append(HISTORY, history, doc_id=f"{history['mode']}:{history['as_of']}")
+
+    def history(self) -> list[dict]:
+        rows = [_clean(d) for d in self.store.all(HISTORY)]
+        return sorted(rows, key=lambda r: r.get("as_of", ""))
+
+
+class BacktestRepository:
+    """Snapshots of backtest runs."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def save(self, snapshot: dict, run_id: str | None = None) -> str:
+        return self.store.append(BACKTESTS, snapshot, doc_id=run_id)
+
+    def latest(self) -> dict | None:
+        if paths.BACKTEST_JSON.exists():
+            return json.loads(paths.BACKTEST_JSON.read_text())
+        return None

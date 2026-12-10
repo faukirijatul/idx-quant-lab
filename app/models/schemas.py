@@ -1,0 +1,40 @@
+"""API request/response schemas.
+
+Uses ``typing.Optional`` (not PEP 604 unions) so the models resolve on Python 3.9.
+"""
+from __future__ import annotations
+
+from typing import Dict, Optional
+
+from pydantic import BaseModel, Field
+
+
+class Holding(BaseModel):
+    lots: int = 0
+    avg_cost: float = 0
+
+
+class ScanRequest(BaseModel):
+    offline: bool = False
+    notify: bool = True
+
+
+class ConfigUpdate(BaseModel):
+    mode: Optional[str] = None
+    capital: Optional[float] = None
+    top_n: Optional[int] = None
+    lookback: Optional[int] = None
+    skip_days: Optional[int] = None
+    near_high_pct: Optional[float] = None
+    stop_loss_pct: Optional[float] = None
+    trend_filter: Optional[int] = None
+    min_turnover_bn: Optional[float] = None
+    paper: Optional[bool] = None
+
+
+class HoldingsUpdate(BaseModel):
+    holdings: Dict[str, Holding] = Field(default_factory=dict)
+
+
+class TelegramMessage(BaseModel):
+    text: Optional[str] = None

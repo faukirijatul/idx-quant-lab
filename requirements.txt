@@ -1,0 +1,17 @@
+# --- web / api ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+jinja2>=3.1
+pydantic-settings>=2.2
+
+# --- persistence ---
+pymongo>=4.6
+
+# --- integrations ---
+httpx>=0.27
+apscheduler>=3.10
+
+# --- data / quant ---
+pandas>=2.0
+numpy>=1.24
+yfinance>=0.2

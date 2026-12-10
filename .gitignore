@@ -1,0 +1,21 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# runtime state / local store
+state/
+
+# generated data caches (re-create with `make data`)
+data/
+
+# runtime config written by the app
+config/live_config.json
+
+# os
+.DS_Store

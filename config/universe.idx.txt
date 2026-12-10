@@ -1,0 +1,90 @@
+AADI|PT Adaro Andalan Indonesia Tbk
+ACES|PT Ace Hardware Indonesia Tbk
+ADHI|PT Adhi Karya (Persero) Tbk
+ADMR|PT Adaro Minerals Indonesia Tbk
+ADRO|PT Adaro Energy Indonesia Tbk
+AKRA|PT AKR Corporindo Tbk
+AMMN|PT Amman Mineral Internasional Tbk
+AMRT|PT Sumber Alfaria Trijaya Tbk
+ANTM|PT Aneka Tambang Tbk
+ARTO|PT Bank Jago Tbk
+ASII|PT Astra International Tbk
+ASRI|PT Alam Sutera Realty Tbk
+BBCA|PT Bank Central Asia Tbk
+BBNI|PT Bank Negara Indonesia (Persero) Tbk
+BBRI|PT Bank Rakyat Indonesia (Persero) Tbk
+BBTN|PT Bank Tabungan Negara (Persero) Tbk
+BFIN|PT BFI Finance Indonesia Tbk
+BMRI|PT Bank Mandiri (Persero) Tbk
+BRIS|PT Bank Syariah Indonesia Tbk
+BRPT|PT Barito Pacific Tbk
+BSDE|PT Bumi Serpong Damai Tbk
+BTPS|PT Bank BTPN Syariah Tbk
+BUKA|PT Bukalapak.com Tbk
+CPIN|PT Charoen Pokphand Indonesia Tbk
+CTRA|PT Ciputra Development Tbk
+DMAS|PT Puradelta Lestari Tbk
+DSNG|PT Dharma Satya Nusantara Tbk
+ELSA|PT Elnusa Tbk
+EMTK|PT Elang Mahkota Teknologi Tbk
+ENRG|PT Energi Mega Persada Tbk
+ERAA|PT Erajaya Swasembada Tbk
+ESSA|PT ESSA Industries Indonesia Tbk
+EXCL|PT XL Axiata Tbk
+GGRM|PT Gudang Garam Tbk
+GJTL|PT Gajah Tunggal Tbk
+GOTO|PT GoTo Gojek Tokopedia Tbk
+HEAL|PT Medikaloka Hermina Tbk
+HRUM|PT Harum Energy Tbk
+ICBP|PT Indofood CBP Sukses Makmur Tbk
+INCO|PT Vale Indonesia Tbk
+INDF|PT Indofood Sukses Makmur Tbk
+INDY|PT Indika Energy Tbk
+INKP|PT Indah Kiat Pulp & Paper Tbk
+INTP|PT Indocement Tunggal Prakarsa Tbk
+ISAT|PT Indosat Tbk
+ITMG|PT Indo Tambangraya Megah Tbk
+JPFA|PT Japfa Comoditas Indonesia Tbk
+JRPT|PT Jaya Real Property Tbk
+JSMR|PT Jasa Marga (Persero) Tbk
+KIJA|PT Kawasan Industri Jababeka Tbk
+KLBF|PT Kalbe Farma Tbk
+LSIP|PT PP London Sumatra Indonesia Tbk
+MAIN|PT Jayamas Medica Industri Tbk
+MAPI|PT Map Aktif Adiperkasa Tbk
+MBMA|PT Merdeka Battery Materials Tbk
+MDKA|PT Merdeka Copper Gold Tbk
+MEDC|PT Medco Energi Internasional Tbk
+MIKA|PT Mitra Keluarga Karyasehat Tbk
+MNCN|PT Media Nusantara Citra Tbk
+MTEL|PT Dayamitra Telekomunikasi Tbk
+MYOR|PT Mayora Indah Tbk
+NCKL|PT Trimegah Bangun Persada Tbk
+NISP|PT Bank NSP Indonesia Tbk
+PANI|PT Pantai Indah Kapuk Dua Tbk
+PGAS|PT Perusahaan Gas Negara Tbk
+PGEO|PT Pertamina Geothermal Energy Tbk
+PNIN|PT Paninvest Tbk
+PTPP|PT PP (Persero) Tbk
+PTRO|PT Petrosea Tbk
+PWON|PT Pakuwon Jati Tbk
+RAJA|PT Rukun Raharja Tbk
+ROTI|PT Nippon Indosari Corpindo Tbk
+SCMA|PT Surya Citra Media Tbk
+SGRO|PT Sampoerna Agro Tbk
+SIDO|PT Industri Jamu dan Farmasi Sido Muncul Tbk
+SIMP|PT Salim Ivomas Pratama Tbk
+SMGR|PT Semen Indonesia (Persero) Tbk
+SMRA|PT Summarecon Agung Tbk
+SRIL|PT Sri Rejeki Isman Tbk
+SSIA|PT Surya Semesta Internusa Tbk
+TAPG|PT Triputra Agro Persada Tbk
+TINS|PT Timah Tbk
+TKIM|PT Pabrik Kertas Tjiwi Kimia Tbk
+TLKM|PT Telkom Indonesia (Persero) Tbk
+TOWR|PT Sarana Menara Nusantara Tbk
+TPIA|PT Chandra Asri Pacific Tbk
+TUGU|PT Asuransi Tugu Pratama Indonesia Tbk
+UNTR|PT United Tractors Tbk
+UNVR|PT Unilever Indonesia Tbk
+WIFI|PT Solusi Sinergi Digital Tbk
