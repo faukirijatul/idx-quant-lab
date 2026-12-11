@@ -9,12 +9,12 @@ function renderStatus(s) {
   document.getElementById('statusbar').innerHTML = `
     <span class="inline-flex items-center gap-2 font-bold text-sm px-4 py-2 rounded-xl ${s.status === 'INVESTED' ? 'bg-pos-soft text-pos border border-pos/30' : 'bg-neg-soft text-neg border border-neg/30'}">${s.status === 'INVESTED' ? '● INVESTED' : '● CASH'}</span>
     <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">${b.name}: <b class="text-ink">${num(b.level)}</b> vs SMA200 <b class="text-ink">${num(b.sma200)}</b></span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Data per <b class="text-ink">${s.as_of}</b></span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Rebalance berikutnya <b class="text-ink">${s.next_rebalance}</b> (${s.days_to_rebalance} hari)</span>
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Data per <b class="text-ink">${fmtDate(s.as_of)}</b></span>
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Rebalance berikutnya <b class="text-ink">${fmtDate(s.next_rebalance)}</b> (${s.days_to_rebalance} hari)</span>
     <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Modal <b class="text-ink">${rp(s.capital)}</b></span>`;
   document.getElementById('paperTag').textContent = s.paper ? 'PAPER' : 'LIVE';
   document.getElementById('capIn').value = s.capital;
-  document.getElementById('scanTime').textContent = 'As of ' + s.as_of + ' · scan ' + s.generated;
+  document.getElementById('scanTime').textContent = 'As of ' + fmtDate(s.as_of) + ' · scan ' + s.generated.split(' ')[1];
 }
 
 function renderTicket(s) {
@@ -35,8 +35,8 @@ function renderTicket(s) {
 function renderTarget(s) {
   const el = document.getElementById('targetTable');
   document.getElementById('targetSub').textContent = s.rebalance_day
-    ? `Dipilih hari ini (${s.reference_date}) — eksekusi ${s.exec_date}`
-    : `Dipilih pada rebalance ${s.reference_date}; berlaku sampai rebalance berikutnya (${s.next_rebalance})`;
+    ? `Dipilih hari ini (${fmtDate(s.reference_date)}) — eksekusi ${fmtDate(s.exec_date)}`
+    : `Dipilih pada rebalance ${fmtDate(s.reference_date)}; berlaku sampai rebalance berikutnya (${fmtDate(s.next_rebalance)})`;
   if (!s.target.length) { el.innerHTML = EMPTY('100% kas — tidak ada posisi'); return; }
   el.innerHTML = '<thead><tr><th class="l">Saham</th><th>Momentum</th><th>Bobot</th><th>Harga</th><th>Lot</th><th>Nilai</th><th>Stop</th></tr></thead><tbody>' +
     s.target.map((t) => `<tr><td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td><td class="text-pos">${fmtPct(t.momentum_pct, 1)}</td><td>${t.weight_pct}%</td><td>${rp(t.price)}</td><td>${t.lots}</td><td>${rp(t.value)}</td><td class="text-neg">${rp(t.stop_price)}</td></tr>`).join('') + '</tbody>';
@@ -100,7 +100,7 @@ function renderHoldEdit(rows) {
 
 function renderCand(s) {
   document.getElementById('candSub').textContent =
-    `Momentum ${Math.round(s.config.lookback / 21)} bln (lewati ${s.config.skip_days} hari), dekat puncak ≥ ${fmtN(s.config.near_high_pct)}%. Info saja — target bulan ini dipilih pada ${s.reference_date}.`;
+    `Momentum ${Math.round(s.config.lookback / 21)} bln (lewati ${s.config.skip_days} hari), dekat puncak ≥ ${fmtN(s.config.near_high_pct)}%. Info saja — target bulan ini dipilih pada ${fmtDate(s.reference_date)}.`;
   document.getElementById('candTable').innerHTML =
     '<thead><tr><th>#</th><th class="l">Saham</th><th>Momentum</th><th>Harga</th></tr></thead><tbody>' +
     s.candidates.map((c) => `<tr class="${c.selected ? 'sel' : ''}"><td>${c.rank}</td><td class="l"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td><td class="text-pos">${fmtPct(c.mom_pct, 1)}</td><td>${rp(c.price)}</td></tr>`).join('') + '</tbody>';
@@ -110,7 +110,7 @@ function renderHist(hist) {
   const el = document.getElementById('histTable');
   if (!hist.length) { el.innerHTML = EMPTY('Belum ada riwayat'); return; }
   el.innerHTML = '<thead><tr><th class="l">Tanggal</th><th>Status</th><th>Benchmark</th><th class="l">Target</th><th class="l">Aksi</th></tr></thead><tbody>' +
-    hist.slice().reverse().map((h) => `<tr><td class="l">${h.as_of}</td><td class="${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td class="text-faint">${h.benchmark_level} vs ${h.sma200}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '—'}</td></tr>`).join('') + '</tbody>';
+    hist.slice().reverse().map((h) => `<tr><td class="l">${fmtDate(h.as_of)}</td><td class="${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td class="text-faint">${h.benchmark_level} vs ${h.sma200}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '—'}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderLive(s) {
@@ -140,7 +140,7 @@ document.getElementById('scanBtn').onclick = async () => {
     renderLive(s);
     const h = await api('/api/live/history');
     renderHist(h);
-    toast('Scan selesai: ' + s.as_of + (s.notified ? ' · terkirim ke Telegram' : ''));
+    toast('Scan selesai: ' + fmtDate(s.as_of) + (s.notified ? ' · terkirim ke Telegram' : ''));
   } catch (e) { toast('Gagal scan: ' + e.message); }
   finally { b.disabled = false; b.textContent = '⟳ Scan sekarang'; }
 };

@@ -50,11 +50,11 @@
   document.getElementById('rebalcount').textContent = `Total selama periode: ${RB.length} kali rebalance.`;
   const dts = RB.map((r) => r.date);
   document.getElementById('rebaldates').innerHTML =
-    'Contoh tanggal rebalance: <b>' + [dts[0], dts[1], '…', dts[dts.length - 2], dts[dts.length - 1]].join('</b> · <b>') + '</b>';
+    'Contoh tanggal rebalance: <b>' + [dts[0], dts[1], '…', dts[dts.length - 2], dts[dts.length - 1]].map(fmtDate).join('</b> · <b>') + '</b>';
 
   /* ---- worked example ---- */
   document.getElementById('exsub').textContent =
-    `Hari rebalance: ${EX.weekday}, ${EX.date} · universe ${EX.universe_size} saham (${EX.eligible} lolos filter likuiditas & dekat puncak)`;
+    `Hari rebalance: ${EX.weekday}, ${fmtDate(EX.date)} · universe ${EX.universe_size} saham (${EX.eligible} lolos filter likuiditas & dekat puncak)`;
   const ok = EX.in_market;
   document.getElementById('exchk').innerHTML = `
     <div class="font-bold text-[15px] px-3.5 py-2 rounded-xl whitespace-nowrap ${ok ? 'bg-pos-soft text-pos border border-pos/30' : 'bg-neg-soft text-neg border border-neg/30'}">
@@ -223,11 +223,11 @@
     if (view === 'trades') {
       document.getElementById('txBody').innerHTML = slice.map((t, i) => {
         const ev = t.div_events || [];
-        const dtxt = ev.length === 0 ? '—' : (ev.length === 1 ? ev[0].date : ev[0].date + ' +' + (ev.length - 1));
-        const dtsTitle = ev.map((e) => e.date + ' (' + rp(e.total) + ')').join(' · ');
+        const dtxt = ev.length === 0 ? '—' : (ev.length === 1 ? fmtDate(ev[0].date) : fmtDate(ev[0].date) + ' +' + (ev.length - 1));
+        const dtsTitle = ev.map((e) => fmtDate(e.date) + ' (' + rp(e.total) + ')').join(' · ');
         return `<tr>
           <td class="c text-center text-faint">${(page - 1) * perPage + i + 1}</td>
-          <td class="l">${t.exit_date}</td><td class="l">${t.entry_date}</td>
+          <td class="l">${fmtDate(t.exit_date)}</td><td class="l">${fmtDate(t.entry_date)}</td>
           <td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td>
           <td>${t.months} bln</td><td>${rp(t.entry_price)}</td><td>${rp(t.exit_price)}</td>
           <td><span class="text-[11.5px] font-semibold px-2 py-1 rounded-full ${t.return_pct > 0 ? 'bg-pos-soft text-pos' : 'bg-neg-soft text-neg'}">${fmtPct(t.return_pct)}</span></td>
@@ -238,7 +238,7 @@
       }).join('');
     } else {
       document.getElementById('txBody').innerHTML = slice.map((t) =>
-        `<tr><td class="l">${t.date}</td><td class="l"><span class="font-bold text-ink">${t.holdings}</span></td><td>${t.n_positions}</td><td>${rp(t.value)}</td></tr>`).join('');
+        `<tr><td class="l">${fmtDate(t.date)}</td><td class="l"><span class="font-bold text-ink">${t.holdings}</span></td><td>${t.n_positions}</td><td>${rp(t.value)}</td></tr>`).join('');
     }
     document.getElementById('pgInfo').textContent =
       `Menampilkan ${slice.length ? (page - 1) * perPage + 1 : 0}–${(page - 1) * perPage + slice.length} dari ${r.length}`;
@@ -297,7 +297,9 @@
       <div class="w-9 h-9 shrink-0 rounded-xl grid place-items-center bg-canvas border border-line text-brand">${ic}</div>
       <div><h4 class="text-[14.5px] font-semibold text-ink mb-1">${h}</h4><p class="text-[13.5px] text-muted leading-relaxed">${p}</p></div>
     </div>`).join('');
-  document.getElementById('genline').textContent = 'Dibuat ' + META.generated + ' · Backtest kuantitatif IDX';
+  const genParts = META.generated.split(' ');
+  const genLine = genParts.length > 1 ? fmtDate(genParts[0]) + ' ' + genParts[1] : META.generated;
+  document.getElementById('genline').textContent = 'Dibuat ' + genLine + ' · Backtest kuantitatif IDX';
 
   window.observeReveals();
 })();

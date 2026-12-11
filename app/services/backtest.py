@@ -12,7 +12,7 @@ import pandas as pd
 from app.core import paths
 from app.core.logging import get_logger
 from app.services import market, metrics as M, strategy as S
-from app.services.rules import build_rules
+from app.services.rules import build_rules, fmt_date
 
 log = get_logger("services.backtest")
 
@@ -123,8 +123,7 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
         "meta": {
             "generated": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"),
             "market": "Indonesia Stock Exchange (IDX/BEI)",
-            "period": "%s to %s" % (px.index.min().strftime("%d %b %Y"),
-                                    px.index.max().strftime("%d %b %Y")),
+        "period": "%s - %s" % (fmt_date(px.index.min().date()), fmt_date(px.index.max().date())),
             "universe": len(universe),
             "universe_source": u["source"],
             "fee_buy_pct": S.FEE_BUY * 100,

@@ -9,6 +9,17 @@ const rpS = (n) => {
 const fmtPct = (v, d = 2) => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(d) + '%');
 const num = (n) => Math.round(n).toLocaleString('id-ID');
 
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+               'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+const fmtDate = (s) => {
+  if (!s) return '—';
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return s;
+  const [, y, mo, d] = m;
+  return `${+d} ${BULAN[+mo - 1]} ${y}`;
+};
+
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;

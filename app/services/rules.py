@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 
-HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
+         "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 
 
 def _n(x) -> str:
@@ -25,6 +26,20 @@ def num(n) -> str:
     return f"{round(n):,}".replace(",", ".")
 
 
+def fmt_date(d: dt.date | str) -> str:
+    """Format a date as '10 Januari 2025' (indonesian style)."""
+    if isinstance(d, str):
+        d = dt.date.fromisoformat(d)
+    return "%d %s %d" % (d.day, BULAN[d.month - 1], d.year)
+
+
+def fmt_datetime(dt_: dt.datetime | str) -> str:
+    """Format a datetime as '10 Januari 2025 16:30'."""
+    if isinstance(dt_, str):
+        dt_ = dt.datetime.fromisoformat(dt_)
+    return "%d %s %s" % (dt_.day, BULAN[dt_.month - 1], dt_.strftime("%H:%M"))
+
+
 def next_weekday(as_of: dt.date) -> dt.date:
     d = as_of + dt.timedelta(days=1)
     while d.weekday() >= 5:
@@ -33,7 +48,8 @@ def next_weekday(as_of: dt.date) -> dt.date:
 
 
 def label_date(d: dt.date) -> str:
-    return "%s, %s" % (HARI[d.weekday()], d.isoformat())
+    """Return 'Senin, 10 Januari 2025'."""
+    return "%s, %s" % (HARI[d.weekday()], fmt_date(d))
 
 
 def build_rules(p: dict) -> dict:

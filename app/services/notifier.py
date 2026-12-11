@@ -11,6 +11,7 @@ import httpx
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.services.rules import fmt_date
 
 log = get_logger("services.notifier")
 
@@ -75,11 +76,15 @@ def _split(text: str, limit: int = 3800) -> list:
     return parts
 
 
-def format_signal(state: dict) -> list:
-    """Telegram messages (HTML) for a live state: what to do tomorrow + the rules in force.
+def _fmtN(x):
+    """Format float with comma decimal: 0.15 -> '0,15'."""
+    return str(int(x)) if x == int(x) else ("%g" % x).replace(".", ",")
 
-    Wording comes from `rules` / `instructions` stored in the state, i.e. exactly what the
-    dashboard shows.
+
+def format_signal(state: dict) -> list:
+    """Telegram messages (HTML) for a live signal scan — clean, scannable, actionable.
+
+    Only sends what matters for execution. Rules / cheat-sheet stays on dashboard.
     """
     if "instructions" not in state or "rules" not in state:
         raise RuntimeError("State lama tanpa instruksi — jalankan scan ulang dulu.")
@@ -87,38 +92,86 @@ def format_signal(state: dict) -> list:
     b, cfg = state["benchmark"], state["config"]
     invested = state["status"] == "INVESTED"
     above = b["level"] > b["sma200"]
+    p = []  # output paragraphs (joined with \\n\\n later)
 
-    out = [
-        "📊 <b>IDX Quant Lab</b> · data close <b>%s</b>" % state["as_of"],
-        "<i>%s</i>" % e(state["phase_text"]),
-        "%s <b>STATUS: %s</b>\n%s %s vs SMA%d %s → %s"
-        % ("🟢" if invested else "🔴", "INVESTED" if invested else "CASH",
-           e(b["name"]), _rp(b["level"]), cfg["trend_filter"], _rp(b["sma200"]),
-           "di atas SMA, boleh punya posisi" if above else "di bawah SMA, tahan 100% kas"),
-        "▶️ <b>%s</b>" % e(state["headline"]),
-    ]
+    # ── HEADER ──────────────────────────────────────────────────
+    p.append("📊 <i>IDX Quant Lab</i> · %s" % fmt_date(state['as_of']))
 
-    steps = []
-    for i, line in enumerate(state["instructions"], 1):
-        icon = "🟥 " if line.startswith("JUAL") else "🟩 " if line.startswith("BELI") else ""
-        steps.append("%d. %s%s" % (i, icon, e(line)))
-    out.append("<b>LANGKAH EKSEKUSI</b>\n" + "\n".join(steps))
-
-    if state["target"]:
-        rows = ["• <b>%s</b> — %g%% modal · %d lot · stop di %s"
-                % (t["ticker"], t["weight_pct"], t["lots"], _rp(t["stop_price"]))
-                for t in state["target"]]
-        out.append("<b>TARGET PORTOFOLIO</b> (modal %s)\n%s" % (_rp(state["capital"]),
-                                                                 "\n".join(rows)))
+    # ── STATUS + MARKET CONDITION ───────────────────────────────
+    if invested:
+        p.append("")
+        p.append(f"<b>STATUS: 🟢 INVESTED ✅</b>")
+        p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
+        if above:
+            p.append("<i>IHSG di atas SMA → boleh punya posisi.</i>")
+        else:
+            p.append("<i>IHSG masih di bawah SMA → tahan kas, pantau masuk kembali.</i>")
     else:
-        out.append("<b>TARGET PORTOFOLIO</b>\n100% kas")
+        p.append("")
+        p.append(f"<b>STATUS: 🔴 CASH ⚠️</b>")
+        p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
+        p.append("<i>IHSG di bawah SMA — pindah ke kas, jangan beli saham apapun sampai IHSG naik lagi.</i>")
 
-    rules = state["rules"]
-    cheat = ["• <i>%s</i>\n   → %s" % (e(s["when"]), e(s["action"])) for s in rules["situations"]]
-    out.append("<b>ATURAN MAIN</b>: %s\n\n%s" % (e(rules["summary"]), "\n".join(cheat)))
-    out.append("Biaya: beli %s%% · jual %s%%. Detail lengkap di dashboard (tab Live). "
-               "<i>Sistem tidak mengirim order — eksekusi manual di sekuritas.</i>"
-               % (("%g" % cfg["fee_buy_pct"]).replace(".", ","),
-                  ("%g" % cfg["fee_sell_pct"]).replace(".", ",")))
+    # ── HEADLINE ────────────────────────────────────────────────
+    p.append("")
+    p.append(f"▶️ {e(state['headline'])}")
 
-    return _split("\n\n".join(out))
+    # ── ORDER TICKET (BUY / SELL separated) ─────────────────────
+    ticket = state.get("ticket", [])
+    if ticket:
+        buys = [t for t in ticket if t["action"] == "BUY"]
+        sells = [t for t in ticket if t["action"] == "SELL"]
+
+        if buys:
+            p.append("")
+            p.append("<b>🟩 BELI</b>")
+            for t in buys:
+                p.append(f"• <b>{e(t['ticker'])}</b> · {t['lots']} lot · {_rp(t['price'])}")
+
+        if sells:
+            p.append("")
+            p.append("<b>🟥 JUAL</b>")
+            for t in sells:
+                p.append(f"• <b>{e(t['ticker'])}</b> · {t['lots']} lot · {_rp(t['price'])}")
+
+        # Execution instructions
+        steps = ["• %s" % e(line) for line in state["instructions"]]
+        p.append("")
+        p.append("<b>📝 LANGKAH EKSEKUSI</b>")
+        p.extend(steps)
+    else:
+        # No orders today — show stop warnings only (headline already covers no-order)
+        stop_hit = [h for h in state.get("holdings", []) if h.get("stop_hit")]
+        if stop_hit:
+            hit_names = ", ".join(e(h["ticker"]) for h in stop_hit)
+            p.append("")
+            p.append(f"<b>⚠️ KONFIRMASI POSISI</b>")
+            p.append(f"Saham yang kena trailing stop: <b>{hit_names}</b>")
+            p.append("<i>Jangan beli pengganti slot itu. Slot jadi kas sampai rebalance berikutnya.</i>")
+
+    # ── TARGET PORTOFOLIO ───────────────────────────────────────
+    if state.get("target"):
+        p.append("")
+        cap = _rp(state["capital"])
+        p.append("<b>🎯 TARGET PORTOFOLIO (%s)</b>" % cap)
+        for t in state["target"]:
+            p.append(f"• <b>{e(t['ticker'])}</b> · {_fmtN(t['weight_pct'])}% · {t['lots']} lot · stop di {_rp(t['stop_price'])}")
+    else:
+        p.append("")
+        if not invested:
+            p.append("<b>TARGET BULAN INI (jika IHSG naik kembali):</b>")
+        else:
+            p.append("<b>TARGET</b>")
+        p.append("<i>Tidak ada posisi saat ini</i>")
+
+    # ── NEXT REBALANCE ──────────────────────────────────────────
+    p.append("")
+    p.append("⏱️ Rebalancing berikutnya: <b>%s</b> (%d hari)" % (fmt_date(state['next_rebalance']), state['days_to_rebalance']))
+
+    # ── FOOTER ──────────────────────────────────────────────────
+    p.append("")
+    p.append("<i>Biaya: beli %s%% · jual %s%%. Detail lengkap di dashboard (tab Live).</i>"
+             % (_fmtN(cfg["fee_buy_pct"]), _fmtN(cfg["fee_sell_pct"])))
+    p.append("<i>Sistem tidak mengirim order — eksekusi manual di sekuritas.</i>")
+
+    return _split("\n\n".join(p))
