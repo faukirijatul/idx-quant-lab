@@ -16,6 +16,12 @@ services:
     volumes:
       # Signals, history, config store and logs survive container rebuilds.
       - ./state:/app/state
+    networks:
+      default:
+        # FQDN alias so the Cloudflare Tunnel service URL (http://app.internal:8765)
+        # passes dashboard validation, which rejects single-label hostnames.
+        aliases:
+          - app.internal
 
   # Optional: Cloudflare Tunnel for idx.fauki.com (no public ports needed).
   # Enable once TUNNEL_TOKEN is set in .env.production:
