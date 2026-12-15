@@ -23,12 +23,12 @@ def default_config(settings=None) -> dict:
     base = {
         "mode": "idx",
         "capital": 100_000_000,
-        "top_n": 5,
+        "top_n": 3,
         "lookback": 126,
         "skip_days": DEFAULT_SKIP,
         "near_high_pct": DEFAULT_NEAR_HIGH * 100,
         "stop_loss_pct": DEFAULT_STOP * 100,
-        "trend_filter": 200,
+        "trend_filter": 0,
         "min_turnover_bn": 20,
         "fee_buy_pct": 0.15,
         "fee_sell_pct": 0.25,
@@ -231,7 +231,8 @@ def scan(cfg: dict, offline: bool = False) -> dict:
     ex = make_example(px, liq, universe, bench_col, names, as_of.strftime("%Y-%m-%d"),
                       top_n=n, lookback=cfg["lookback"], min_hist=252, min_turnover=min_turn,
                       benchmark_name=bench_name, top_show=10, skip=cfg["skip_days"],
-                      near_high=cfg["near_high_pct"] / 100)
+                      near_high=cfg["near_high_pct"] / 100,
+                      trend_filter=cfg.get("trend_filter") or 0)
     in_market = ex["in_market"]
 
     ref_date, rebalance_day = _reference_date(px, as_of)
@@ -262,7 +263,8 @@ def scan(cfg: dict, offline: bool = False) -> dict:
             exits[tk] = "kena trailing stop %g%% (turun ≥ %g%% dari puncak sejak rebalance)" % (
                 stop_pct, stop_pct)
         elif not in_market:
-            exits[tk] = "IHSG di bawah SMA%d — pindah ke kas" % cfg["trend_filter"]
+            exits[tk] = ("IHSG di bawah SMA%d — pindah ke kas" % cfg["trend_filter"]
+                         if cfg.get("trend_filter") else "pindah ke kas")
     prices = {tk: round(float(px[tk].iloc[-1]), 0) for tk in holdings if tk in px.columns}
     ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)
 

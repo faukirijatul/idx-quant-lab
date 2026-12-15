@@ -60,21 +60,18 @@
     <div class="font-bold text-[15px] px-3.5 py-2 rounded-xl whitespace-nowrap ${ok ? 'bg-pos-soft text-pos border border-pos/30' : 'bg-neg-soft text-neg border border-neg/30'}">
       ${ok ? '✓ BOLEH MASUK PASAR' : '✗ PINDAH KE KAS'}
     </div>
-    <p class="text-sm text-muted"><b class="text-ink">Filter tren:</b> ${EX.benchmark_name} = <b class="text-ink">${num(EX.level)}</b> vs rata-rata 200 hari = <b class="text-ink">${num(EX.sma200)}</b>. Indeks ${ok ? 'DI ATAS' : 'DI BAWAH'} rata-rata → ${ok ? 'boleh membeli saham' : 'pindah 100% ke kas'}.</p>`;
+    <p class="text-sm text-muted">${EX.trend_filter
+      ? `<b class="text-ink">Filter tren:</b> ${EX.benchmark_name} = <b class="text-ink">${num(EX.level)}</b> vs rata-rata ${EX.trend_filter} hari = <b class="text-ink">${num(EX.sma)}</b>. Indeks ${ok ? 'DI ATAS' : 'DI BAWAH'} rata-rata → ${ok ? 'boleh membeli saham' : 'pindah 100% ke kas'}.`
+      : `<b class="text-ink">Tanpa filter tren:</b> strategi selalu di pasar. ${EX.benchmark_name} = <b class="text-ink">${num(EX.level)}</b> (SMA200 ${num(EX.sma200)} hanya referensi).</p>`}`;
   document.getElementById('exTable').innerHTML =
-    '<thead><tr class="text-[11px] uppercase tracking-wide text-faint">' +
-    '<th class="py-2.5 px-3 text-center w-9 font-semibold">#</th>' +
-    '<th class="py-2.5 px-3 text-left font-semibold">Saham</th>' +
-    '<th class="py-2.5 px-3 text-right font-semibold">Momentum 6 bln</th>' +
-    '<th class="py-2.5 px-3 text-right font-semibold">Harga close</th>' +
-    '<th class="py-2.5 px-3 text-right font-semibold">Keputusan</th></tr></thead><tbody>' +
+    '<thead><tr><th class="c">#</th><th class="l">Saham</th><th>Momentum 6 bln</th><th>Harga close</th><th>Keputusan</th></tr></thead><tbody>' +
     EX.candidates.map((c) => `
-      <tr class="${c.selected ? 'bg-brand-soft' : ''} border-b border-line/70">
-        <td class="py-2.5 px-3 text-center text-faint">${c.rank}</td>
-        <td class="py-2.5 px-3 text-left"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td>
-        <td class="py-2.5 px-3 text-right text-pos">${c.mom_pct > 0 ? '+' : ''}${c.mom_pct.toFixed(1)}%</td>
-        <td class="py-2.5 px-3 text-right">${rp(c.price)}</td>
-        <td class="py-2.5 px-3 text-right">${c.selected ? '<span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-pos-soft text-pos">BELI · Top 5</span>' : '<span class="text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-canvas text-faint">lewati</span>'}</td>
+      <tr class="${c.selected ? 'sel' : ''}">
+        <td class="c text-faint">${c.rank}</td>
+        <td class="l"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td>
+        <td class="${c.mom_pct >= 0 ? 'text-pos' : 'text-neg'}">${c.mom_pct > 0 ? '+' : ''}${c.mom_pct.toFixed(1)}%</td>
+        <td>${rp(c.price)}</td>
+        <td>${c.selected ? '<span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-pos-soft text-pos whitespace-nowrap">BELI · Top ' + META.params.top_n + '</span>' : '<span class="text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-canvas text-faint">lewati</span>'}</td>
       </tr>`).join('') + '</tbody>';
 
   let before = [], after = [];
@@ -215,7 +212,7 @@
   function renderTx() {
     const cols = view === 'trades' ? colsTx : colsRb;
     document.getElementById('txHead').innerHTML = '<tr>' + cols.map((c) =>
-      `<th class="sortable ${c.c === 'l' ? 'l' : ''} ${sortK === c.k ? 'sorted' : ''}" data-k="${c.k}">${c.t}</th>`).join('') + '</tr>';
+      `<th class="sortable ${c.c === 'l' ? 'l' : c.c === 'c' ? 'c' : ''} ${sortK === c.k ? 'sorted' : ''}" data-k="${c.k}">${c.t}</th>`).join('') + '</tr>';
     const r = rows();
     const pages = Math.max(1, Math.ceil(r.length / perPage));
     if (page > pages) page = pages;
@@ -286,11 +283,11 @@
     ['🧮', 'Data', `Harga harian disesuaikan (total return) untuk ${META.universe} saham IDX plus indeks IHSG (^JKSE), ${META.period}.`],
     ['💰', 'Dividen', `Harga memakai basis <b>total return</b> (dividen diinvestasikan kembali). Tabel transaksi juga menampilkan <b>dividen kas per posisi</b> (tanggal ex-date, Rp, dan yield) sebagai informasi — komponen ini sudah termasuk dalam return. Total dividen kas yang diterima: <b>${rp(ST.total_dividends || 0)}</b>.`],
     ['⚖️', 'Pembanding IHSG', `Indeks IHSG (^JKSE) adalah indeks <b>harga</b> (tanpa dividen). IHSG ${fmtPct(IHSG.cagr)} CAGR sepanjang periode.`],
-    ['🎯', 'Pemenang', `Momentum rotasi: Sharpe ${MOM.sharpe}, CAGR ${fmtPct(MOM.cagr)}. Pembanding: Buy &amp; Hold IHSG ${fmtPct(IHSG.cagr)}, low-vol ${fmtPct(S.lowvol.cagr)}.`],
-    ['🎲', 'Bias Survivorship', `Universe = saham yang masih ada hari ini. Kontrol "5 saham acak" = ${fmtPct(S.random.cagr)} CAGR. Aturan yang sama pada universe point-in-time (semua saham IDX yang likuid saat itu) menghasilkan ${fmtPct(S.momentum_pit.cagr)} CAGR, MaxDD ${fmtPct(S.momentum_pit.max_dd)}.`],
-    ['🛡️', 'Proteksi Risiko', `Tiga lapis proteksi — filter IHSG harian, trailing stop ${fmtN(META.params.stop_loss_pct)}%, dan filter dekat puncak — menjaga Max Drawdown di ${fmtPct(MOM.max_dd)} dengan CAGR ${fmtPct(MOM.cagr)} (Sharpe ${MOM.sharpe}).`],
+    ['🎯', 'Hasil', `Momentum rotasi Top ${META.params.top_n}: Sharpe ${MOM.sharpe}, CAGR ${fmtPct(MOM.cagr)}, MaxDD ${fmtPct(MOM.max_dd)}. Pembanding: Buy &amp; Hold IHSG ${fmtPct(IHSG.cagr)} CAGR.`],
+    ['🎲', 'Bias Survivorship', `Universe = saham yang masih ada hari ini. Aturan yang sama pada universe point-in-time (semua saham IDX yang likuid saat itu) menghasilkan ${fmtPct(S.momentum_pit.cagr)} CAGR, MaxDD ${fmtPct(S.momentum_pit.max_dd)}.`],
+    ['🛡️', 'Proteksi Risiko', `Dua lapis proteksi — trailing stop ${fmtN(META.params.stop_loss_pct)}% harian dan filter dekat puncak (≥${fmtN(META.params.near_high_pct)}% dari puncak 252 hari). <b>Tanpa filter IHSG</b>: portofolio selalu di pasar, sehingga Max Drawdown ${fmtPct(MOM.max_dd)} dengan CAGR ${fmtPct(MOM.cagr)} (Sharpe ${MOM.sharpe}).`],
     ['⏱️', 'Eksekusi', `Sinyal dihitung dari harga close hari t dan dieksekusi pada close t+${META.params.exec_lag_days}, biaya beli ${fmtN(META.params.fee_buy_pct)}% / jual ${fmtN(META.params.fee_sell_pct)}% sudah dihitung. Stop memakai harga close, bukan intraday; gap, ARA/ARB dan slippage nyata tidak dimodelkan.`],
-    ['⚠️', 'Peringatan', 'Terkonsentrasi di 5 saham, mengabaikan pajak/slippage/likuiditas riil. Bukan rekomendasi investasi.'],
+    ['⚠️', 'Peringatan', `Terkonsentrasi di ${META.params.top_n} saham, mengabaikan pajak/slippage/likuiditas riil. Bukan rekomendasi investasi.`],
   ];
   document.getElementById('notes').innerHTML = NOTES.map(([ic, h, p]) => `
     <div class="reveal bg-surface border border-line rounded-2xl shadow-card p-5 flex gap-4">

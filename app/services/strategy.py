@@ -15,9 +15,11 @@ FEE_BUY = 0.0015
 FEE_SELL = 0.0025
 DEFAULT_INDEX = "IDX:JKSE"
 
-# Risk-managed momentum defaults (chosen on a plateau of the parameter grid, see README).
+# Momentum defaults (chosen on a plateau of the parameter grid, see README).
+# Aggressive profile: top 3, within 15% of the 252-day high, no benchmark trend
+# filter (always in market) — CAGR≈59% PIT with MaxDD≈−44% over 2016–2026.
 DEFAULT_SKIP = 5          # ignore the latest week when ranking momentum
-DEFAULT_NEAR_HIGH = 0.75  # only names within 25% of their 252-day high
+DEFAULT_NEAR_HIGH = 0.85  # only names within 15% of their 252-day high
 DEFAULT_STOP = 0.12       # trailing stop from the high since entry
 DEFAULT_EXEC_LAG = 1      # signal at close t, execution at close t+1
 
@@ -495,8 +497,8 @@ def momentum_detailed(px, liq, top_n=5, lookback=126, trend_filter=200, min_hist
                        "entry_date": p["entry_date"].strftime("%Y-%m-%d"),
                        "entry_price": round(p["entry_price"], 2), "shares": p["shares"],
                        "dividends": round(p.get("dividends", 0.0), 0),
-                       "value": round(p["shares"] * px[last].get(t, p["entry_price"]), 0),
-                       "unrealized": round(p["shares"] * px[last].get(t, p["entry_price"]) - p["cost"], 0)}
+                       "value": round(p["shares"] * px.loc[last].get(t, p["entry_price"]), 0),
+                       "unrealized": round(p["shares"] * px.loc[last].get(t, p["entry_price"]) - p["cost"], 0)}
                       for t, p in positions.items()]
 
     wins = [e for e in episodes if e["pnl"] > 0]
@@ -519,16 +521,25 @@ def momentum_detailed(px, liq, top_n=5, lookback=126, trend_filter=200, min_hist
 
 # ------------------------------------------------------------- worked example
 
-def make_example(px, liq, universe, index_col, names, date_str, top_n=5, lookback=126,
+def make_example(px, liq, universe, index_col, names, date_str, top_n=3, lookback=126,
                  min_hist=252, min_turnover=0.0, benchmark_name="", top_show=10,
-                 skip=DEFAULT_SKIP, near_high=DEFAULT_NEAR_HIGH):
-    """A concrete, reproducible worked example of one monthly rebalance."""
+                 skip=DEFAULT_SKIP, near_high=DEFAULT_NEAR_HIGH, trend_filter=0):
+    """A concrete, reproducible worked example of one monthly rebalance.
+
+    `trend_filter` 0/None = no benchmark filter (always in market); the SMA200
+    level is still reported for display only.
+    """
     d = px.index[px.index <= pd.Timestamp(date_str)][-1]
     hist = px.loc[:d]
     s = hist[index_col]
-    ma = s.rolling(200).mean().iloc[-1]
+    sma200 = s.rolling(200).mean().iloc[-1]
     level = s.iloc[-1]
-    in_market = bool(level > ma)
+    if trend_filter:
+        ma = s.rolling(int(trend_filter)).mean().iloc[-1]
+        in_market = bool(level > ma)
+    else:
+        ma = sma200
+        in_market = True
     mom = momentum_ranking(hist, universe, liq, lookback, min_hist, min_turnover, skip, near_high)
     picks = list(mom.head(top_n).index) if in_market else []
     recent = hist[universe].iloc[-1]
@@ -539,7 +550,8 @@ def make_example(px, liq, universe, index_col, names, date_str, top_n=5, lookbac
     return {
         "date": d.strftime("%Y-%m-%d"), "weekday": HARI[d.weekday()],
         "benchmark": index_col, "benchmark_name": benchmark_name,
-        "level": round(float(level), 0), "sma200": round(float(ma), 0),
+        "level": round(float(level), 0), "sma200": round(float(sma200), 0),
+        "sma": round(float(ma), 0), "trend_filter": int(trend_filter) if trend_filter else 0,
         "in_market": in_market, "lookback_days": lookback,
         "universe_size": len(universe), "eligible": len(mom),
         "candidates": candidates, "picks": picks,

@@ -36,9 +36,9 @@ class Settings(BaseSettings):
     universe_liquid_top: int = 100
     universe_liquid_window: int = 252
     live_capital: float = 100_000_000
-    live_top_n: int = 5
+    live_top_n: int = 3
     live_lookback: int = 126
-    live_trend_filter: int = 200
+    live_trend_filter: int = 0
     live_min_turnover_bn: float = 20
 
     # --- automation ---

@@ -101,16 +101,23 @@ def format_signal(state: dict) -> list:
     if invested:
         p.append("")
         p.append(f"<b>STATUS: 🟢 INVESTED ✅</b>")
-        p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
-        if above:
-            p.append("<i>IHSG di atas SMA → boleh punya posisi.</i>")
+        if cfg.get("trend_filter"):
+            p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
+            if above:
+                p.append("<i>IHSG di atas SMA → boleh punya posisi.</i>")
+            else:
+                p.append("<i>IHSG masih di bawah SMA → tahan kas, pantau masuk kembali.</i>")
         else:
-            p.append("<i>IHSG masih di bawah SMA → tahan kas, pantau masuk kembali.</i>")
+            p.append(e(b["name"]) + " " + _rp(b["level"]) + " · tanpa filter tren — selalu di pasar")
     else:
         p.append("")
         p.append(f"<b>STATUS: 🔴 CASH ⚠️</b>")
-        p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
-        p.append("<i>IHSG di bawah SMA — pindah ke kas, jangan beli saham apapun sampai IHSG naik lagi.</i>")
+        if cfg.get("trend_filter"):
+            p.append(e(b["name"]) + " " + _rp(b["level"]) + " · SMA" + str(cfg["trend_filter"]) + " " + _rp(b["sma200"]))
+            p.append("<i>IHSG di bawah SMA — pindah ke kas, jangan beli saham apapun sampai IHSG naik lagi.</i>")
+        else:
+            p.append(e(b["name"]) + " " + _rp(b["level"]))
+            p.append("<i>Tidak ada target yang layak — tetap kas sampai rebalance berikutnya.</i>")
 
     # ── HEADLINE ────────────────────────────────────────────────
     p.append("")
@@ -158,7 +165,7 @@ def format_signal(state: dict) -> list:
             p.append(f"• <b>{e(t['ticker'])}</b> · {_fmtN(t['weight_pct'])}% · {t['lots']} lot · stop di {_rp(t['stop_price'])}")
     else:
         p.append("")
-        if not invested:
+        if not invested and cfg.get("trend_filter"):
             p.append("<b>TARGET BULAN INI (jika IHSG naik kembali):</b>")
         else:
             p.append("<b>TARGET</b>")

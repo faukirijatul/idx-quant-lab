@@ -36,9 +36,21 @@ class ConfigRepository:
         self.store.put(CONFIG, CONFIG_ID, config)
 
     def seed_if_empty(self, default: dict) -> dict:
-        """Load config; on first run seed it from default (or config file)."""
+        """Load config; on first run seed it from default (or config file).
+
+        One-time migration: configs saved by the old strategy (top 5 / near-high 75% /
+        IHSG SMA200 filter) are upgraded to the current strategy (top 3 / 85% / no trend
+        filter). Capital, holdings and other user settings are preserved; the migrated
+        doc is stamped with strategy_version so it only runs once.
+        """
         current = self.get()
         if current:
+            legacy = (current.get("top_n") == 5 and current.get("near_high_pct") == 75
+                      and current.get("trend_filter") == 200)
+            if legacy and current.get("strategy_version") != 2:
+                current.update({"top_n": 3, "near_high_pct": 85, "trend_filter": 0,
+                                "strategy_version": 2})
+                self.save(current)
             return current
         seed = dict(default)
         if paths.LIVE_CONFIG.exists():

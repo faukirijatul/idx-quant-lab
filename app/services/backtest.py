@@ -18,7 +18,11 @@ log = get_logger("services.backtest")
 
 IHSG = "IDX:JKSE"
 MIN_TURNOVER = 20_000_000_000.0
-TOP_N, LOOKBACK, TREND = 5, 126, 200
+TOP_N, LOOKBACK, TREND = 3, 126, None
+# Main (and only) strategy: top 3 by 126-day momentum within 15% of the 252-day high,
+# trailing stop 12%, NO IHSG trend filter (always in market). Found by grid search and
+# validated on the point-in-time universe + neighbouring-parameter plateau — see README.
+# CAGR≈59% (2016–2026) with MaxDD≈−44%: drawdown is knowingly large.
 
 
 def _weekly(eq: pd.Series):
@@ -51,7 +55,7 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
 
     params = {"top_n": TOP_N, "lookback": LOOKBACK, "skip_days": S.DEFAULT_SKIP,
               "near_high_pct": S.DEFAULT_NEAR_HIGH * 100, "stop_loss_pct": S.DEFAULT_STOP * 100,
-              "trend_filter": TREND, "min_turnover_bn": min_turnover / 1e9,
+              "trend_filter": TREND or 0, "min_turnover_bn": min_turnover / 1e9,
               "fee_buy_pct": S.FEE_BUY * 100, "fee_sell_pct": S.FEE_SELL * 100,
               "exec_lag_days": S.DEFAULT_EXEC_LAG}
 
@@ -65,32 +69,9 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
     eq_m, _ = S.strat_momentum_risk(px, top_n=TOP_N, lookback=LOOKBACK, trend_filter=TREND,
                                     liq=liq, min_turnover=min_turnover,
                                     universe=universe, index_col=IHSG)
-    add("momentum", "Momentum Rotasi Top 5 + Stop",
-        "Top 5 saham likuid IDX (momentum 6 bln, dekat puncak 252 hari), filter tren IHSG "
-        "harian, trailing stop 12%.", eq_m, "#f59e0b")
-
-    eq_base, _ = S.strat_momentum_rotation(px, top_n=5, lookback=126, trend_filter=200,
-                                           liq=liq, min_turnover=min_turnover,
-                                           universe=universe, index_col=IHSG)
-    add("momentum_base", "Momentum Rotasi (tanpa stop)",
-        "Top 5 momentum 6 bln, filter tren IHSG hanya saat rebalance bulanan (tanpa stop harian).",
-        eq_base, "#fdba74")
-
-    eq_m12, _ = S.strat_momentum_rotation(px, top_n=5, lookback=252, trend_filter=200,
-                                          liq=liq, min_turnover=min_turnover,
-                                          universe=universe, index_col=IHSG)
-    add("momentum12", "Momentum Rotasi 12 Bln",
-        "Top 5 saham IDX (momentum 12 bln), filter tren IHSG.", eq_m12, "#fb923c")
-
-    eq_lv, _ = S.strat_low_vol(px, top_n=5, lookback=126, liq=liq,
-                               min_turnover=min_turnover, universe=universe)
-    add("lowvol", "Low Volatility Top 5",
-        "Top 5 saham IDX dengan volatilitas terendah.", eq_lv, "#10b981")
-
-    eq_r, _ = S.strat_random(px, top_n=5, liq=liq, min_turnover=min_turnover, seed=11,
-                             universe=universe)
-    add("random", "Kontrol: 5 Saham Acak",
-        "Kontrol bias survivorship pada universe IDX.", eq_r, "#64748b")
+    add("momentum", "Momentum Rotasi Top 3",
+        "Top 3 saham likuid IDX (momentum 6 bln, ≥85% puncak 252 hari), trailing stop "
+        "12% harian, tanpa filter IHSG (selalu di pasar).", eq_m, "#e11d48")
 
     ranked = sorted(strategies.values(), key=lambda s: (-(s.get("sharpe") or 0), -(s.get("cagr") or 0)))
 
@@ -99,9 +80,9 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
     eq_pit, _ = S.strat_momentum_risk(px, top_n=TOP_N, lookback=LOOKBACK, trend_filter=TREND,
                                       liq=liq, min_turnover=min_turnover,
                                       universe=None, index_col=IHSG)
-    add("momentum_pit", "Momentum + Stop (universe point-in-time)",
+    add("momentum_pit", "Momentum Top 3 (universe point-in-time)",
         "Aturan sama, kandidat = seluruh saham IDX yang likuid pada tanggal itu "
-        "(tanpa daftar top-100 hari ini). Ukuran bias universe.", eq_pit, "#a3a3a3")
+        "(tanpa daftar top-100 hari ini). Ukuran bias universe.", eq_pit, "#9f1239")
 
     divs = market.load_dividends()
     _, det_trades, det_rebal, det_open, det_stats = S.momentum_detailed(
@@ -111,8 +92,8 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
 
     sensitivity = []
     for lb in (63, 126, 252):
-        for tn in (3, 5, 10):
-            e, _ = S.strat_momentum_risk(px, top_n=tn, lookback=lb, trend_filter=200,
+        for tn in (2, 3, 5):
+            e, _ = S.strat_momentum_risk(px, top_n=tn, lookback=lb, trend_filter=TREND,
                                          liq=liq, min_turnover=min_turnover,
                                          universe=universe, index_col=IHSG)
             mm = M.metrics(e)
@@ -148,6 +129,9 @@ def run_backtest(capital: float = 100_000_000.0, min_turnover: float = MIN_TURNO
             "open_positions": det_open,
             "stats": det_stats,
             "example": S.make_example(px, liq, universe, IHSG, names, "2021-03-31",
+                                      top_n=TOP_N, lookback=LOOKBACK,
+                                      near_high=S.DEFAULT_NEAR_HIGH,
+                                      trend_filter=TREND or 0,
                                       min_turnover=min_turnover, benchmark_name="IHSG"),
         },
     }

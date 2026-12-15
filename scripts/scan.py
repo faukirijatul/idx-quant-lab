@@ -39,8 +39,10 @@ def main() -> None:
             print("Telegram tidak dikonfigurasi (lewati).")
 
     b = state["benchmark"]
-    print("As of %s | %s | %s %.0f vs SMA200 %.0f -> %s"
-          % (state["as_of"], state["mode"], b["name"], b["level"], b["sma200"], state["status"]))
+    vs = (" vs SMA%d %.0f" % (state["config"]["trend_filter"], b["sma200"])
+          if state["config"].get("trend_filter") else " (tanpa filter tren)")
+    print("As of %s | %s | %s %.0f%s -> %s"
+          % (state["as_of"], state["mode"], b["name"], b["level"], vs, state["status"]))
     print("Target:", ", ".join("%s %d lot" % (t["ticker"], t["lots"]) for t in state["target"]) or "KAS")
     for r in state["ticket"]:
         print("  %-4s %-6s %5d lot @ Rp %s (%s)"

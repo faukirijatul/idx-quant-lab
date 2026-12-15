@@ -4,29 +4,35 @@ Backtest **dan** dashboard live (semi-manual) untuk strategi **Momentum Rotasi**
 **seluruh saham Bursa Efek Indonesia (IDX/BEI)**, dibungkus sebagai aplikasi **FastAPI**
 dengan persistensi **MongoDB** dan notifikasi sinyal ke **Telegram**.
 
-Setiap bulan pilih **5 saham likuid IDX** dengan momentum 6 bulan terbaik yang masih dekat
-puncak harganya, pindah ke kas saat IHSG di bawah SMA200, dan jual saham yang turun
-**12% dari puncaknya sejak dibeli** (trailing stop). Backtest 2015–2026, biaya IDX
-(beli 0,15% · jual 0,25%), harga basis total return (dividen diinvestasikan kembali).
+Setiap bulan pilih **3 saham likuid IDX** dengan momentum 6 bulan terbaik yang masih dekat
+puncak harganya (≥85% dari puncak 252 hari), **tanpa filter IHSG** (selalu di pasar), dan
+jual saham yang turun **12% dari puncaknya sejak dibeli** (trailing stop). Backtest 2015–2026,
+biaya IDX (beli 0,15% · jual 0,25%), harga basis total return (dividen diinvestasikan kembali).
 
 ## Aturan strategi & hasil backtest
 
 | Aturan | Nilai |
 | --- | --- |
-| Seleksi (bulanan) | top 5 momentum 126 hari, **dilewati 5 hari terakhir**, hanya saham ≥ **75% dari puncak 252 hari**, turnover > Rp 20 M/hari |
-| Filter pasar (**harian**) | semua ke kas bila IHSG < SMA200; masuk lagi saat IHSG di atas SMA200 |
+| Seleksi (bulanan) | top 3 momentum 126 hari, **dilewati 5 hari terakhir**, hanya saham ≥ **85% dari puncak 252 hari**, turnover > Rp 20 M/hari |
+| Filter pasar | **tidak ada** — selalu di pasar (tidak pernah pindah ke kas karena IHSG) |
 | Trailing stop (**harian**) | jual saham yang tutup 12% di bawah puncak sejak entry; slot jadi kas sampai rebalance berikutnya |
 | Eksekusi | keputusan pada close hari *t*, transaksi pada close *t+1* (lag 1 hari) |
 
 Hasil (universe `liquid_auto`, 2016–2026, lag 1 hari, sudah termasuk biaya):
-CAGR **35,28%** · Max DD **−22,66%** · Sharpe **1,35**.
+CAGR **58,96%** · Max DD **−44,02%** · Sharpe **1,62**.
 
 Universe `liquid_auto` dipilih dari likuiditas **hari ini**, sehingga ada bias hindsight.
 Uji dengan universe point-in-time (semua saham IDX yang likuid pada tanggal itu) —
-baris `momentum_pit` di hasil backtest — memberi 39,9% CAGR / −25,0% Max DD. Parameter
-dipilih di area datar grid (near-high 0,7–0,8; stop 10–15%; lookback 94–126 hari), bukan
-titik terbaik tunggal. Strategi tetap terkonsentrasi (5 saham); hasil ini bukan jaminan
-ke depan.
+baris `momentum_pit` di hasil backtest — memberi 58,90% CAGR / −44,39% Max DD / Sharpe 1,60.
+Parameter dipilih di area datar grid: di universe point-in-time tetangganya juga >50%
+(lookback 84–160 hari: 51–68%; stop 10–15%: 52–59%; near-high 75–85%: 57–59%; top 4: 50,75%),
+bukan titik terbaik tunggal. Split-sample PIT seimbang: 2016–2020 = 63,2%/tahun,
+2021–2026 = 55,3%/tahun; biaya 2× lipat masih 53,9%.
+
+Caveat jujur: tahun 2025 menyumbang sangat besar (+362% PIT) dan 2026 berjalan −29% PIT;
+sensitif pada ambang turnover (Rp 5 M/hari → 33,5%); bias survivorship saham delisted belum
+tertangani. Drawdown −44% berarti nilai bisa separuh hilang dari puncak. Strategi tetap
+terkonsentrasi (3 saham); hasil ini bukan jaminan ke depan.
 
 > ⚠️ Alat edukasi, **bukan** rekomendasi investasi. Sistem live **tidak mengirim order** —
 > semua eksekusi manual di broker.
@@ -119,7 +125,7 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 | Hari bursa terakhir bulan, ~16:00 WIB | Harga penutupan terbentuk |
 | ~16:00–16:15 WIB | **Scan + keputusan** (momentum, near-high, filter IHSG, stop) |
 | Hari bursa berikutnya | **Eksekusi** beli/jual (limit order) |
-| Hari bursa lain | Scan harian: hanya aksi proteksi (trailing stop / IHSG < SMA200); `AUTO_SCAN_ENABLED=true` |
+| Hari bursa lain | Scan harian: hanya aksi proteksi (trailing stop); `AUTO_SCAN_ENABLED=true` |
 
 Order **limit** (standar IDX). Sistem hanya menghasilkan *order ticket*; eksekusi manual.
 

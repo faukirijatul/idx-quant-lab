@@ -15,9 +15,17 @@ router = APIRouter(prefix="/api/backtest", tags=["backtest"])
 
 @router.get("")
 def get_backtest(repo: BacktestRepository = Depends(deps.get_backtest_repo)) -> dict:
+    # The dashboard needs the FULL result (strategies + detail/trades). The repo only
+    # stores a small audit snapshot ({meta, ranking}) — serving that breaks the UI
+    # (DATA.detail undefined). Prefer the persisted results.json, fall back to repo.
+    result = bt.load_backtest()
+    if result and result.get("detail"):
+        return result
     result = repo.latest()
     if not result:
         raise HTTPException(404, "Belum ada hasil backtest. Jalankan: make backtest")
+    if not result.get("detail") and result.get("detailed"):
+        result = {**result, "detail": result["detailed"]}
     return result
 
 

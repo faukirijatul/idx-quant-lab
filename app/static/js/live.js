@@ -2,16 +2,16 @@
 let LSTATE = null, HOLD = [];
 
 const TAG = (a) => `<span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full ${a === 'BUY' ? 'bg-pos-soft text-pos' : 'bg-neg-soft text-neg'}">${a}</span>`;
-const EMPTY = (m) => `<tr><td class="text-faint text-center py-4">${m}</td></tr>`;
+const EMPTY = (m) => `<tr><td class="center text-faint" colspan="99">${m}</td></tr>`;
 
 function renderStatus(s) {
   const b = s.benchmark;
   document.getElementById('statusbar').innerHTML = `
     <span class="inline-flex items-center gap-2 font-bold text-sm px-4 py-2 rounded-xl ${s.status === 'INVESTED' ? 'bg-pos-soft text-pos border border-pos/30' : 'bg-neg-soft text-neg border border-neg/30'}">${s.status === 'INVESTED' ? '● INVESTED' : '● CASH'}</span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">${b.name}: <b class="text-ink">${num(b.level)}</b> vs SMA200 <b class="text-ink">${num(b.sma200)}</b></span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Data per <b class="text-ink">${fmtDate(s.as_of)}</b></span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Rebalance berikutnya <b class="text-ink">${fmtDate(s.next_rebalance)}</b> (${s.days_to_rebalance} hari)</span>
-    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg">Modal <b class="text-ink">${rp(s.capital)}</b></span>`;
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg whitespace-nowrap">${b.name}: <b class="text-ink">${num(b.level)}</b>${s.config && s.config.trend_filter ? ` vs SMA${s.config.trend_filter} <b class="text-ink">${num(b.sma200)}</b>` : ' · tanpa filter tren'}</span>
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg whitespace-nowrap">Data per <b class="text-ink">${fmtDate(s.as_of)}</b></span>
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg whitespace-nowrap">Rebalance berikutnya <b class="text-ink">${fmtDate(s.next_rebalance)}</b> (${s.days_to_rebalance} hari)</span>
+    <span class="text-[13px] text-muted bg-surface border border-line px-3.5 py-2 rounded-lg whitespace-nowrap">Modal <b class="text-ink">${rp(s.capital)}</b></span>`;
   document.getElementById('paperTag').textContent = s.paper ? 'PAPER' : 'LIVE';
   document.getElementById('capIn').value = s.capital;
   document.getElementById('scanTime').textContent = 'As of ' + fmtDate(s.as_of) + ' · scan ' + s.generated.split(' ')[1];
@@ -29,7 +29,7 @@ function renderTicket(s) {
       tot += r.value;
       return `<tr><td class="l">${TAG(r.action)}</td><td class="l"><span class="font-bold text-ink">${r.ticker}</span><span class="block text-[11px] text-faint">${r.reason}</span></td><td>${r.lots}</td><td>${rp(r.price)}</td><td><b>${r.action === 'BUY' ? '≤ ' : '≥ '}${rp(r.limit_price)}</b></td><td>${rp(r.value)}</td><td class="text-faint">${rp(r.fee)}</td></tr>`;
     }).join('') +
-    `<tr><td></td><td class="l text-faint">Total</td><td></td><td></td><td></td><td><b>${rp(tot)}</b></td><td></td></tr></tbody>`;
+    `<tr class="total"><td class="l"></td><td class="l text-faint">Total</td><td></td><td></td><td></td><td>${rp(tot)}</td><td></td></tr></tbody>`;
 }
 
 function renderTarget(s) {
@@ -39,7 +39,7 @@ function renderTarget(s) {
     : `Dipilih pada rebalance ${fmtDate(s.reference_date)}; berlaku sampai rebalance berikutnya (${fmtDate(s.next_rebalance)})`;
   if (!s.target.length) { el.innerHTML = EMPTY('100% kas — tidak ada posisi'); return; }
   el.innerHTML = '<thead><tr><th class="l">Saham</th><th>Momentum</th><th>Bobot</th><th>Harga</th><th>Lot</th><th>Nilai</th><th>Stop</th></tr></thead><tbody>' +
-    s.target.map((t) => `<tr><td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td><td class="text-pos">${fmtPct(t.momentum_pct, 1)}</td><td>${t.weight_pct}%</td><td>${rp(t.price)}</td><td>${t.lots}</td><td>${rp(t.value)}</td><td class="text-neg">${rp(t.stop_price)}</td></tr>`).join('') + '</tbody>';
+    s.target.map((t) => `<tr><td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td><td class="${t.momentum_pct >= 0 ? 'text-pos' : 'text-neg'}">${fmtPct(t.momentum_pct, 1)}</td><td>${t.weight_pct}%</td><td>${rp(t.price)}</td><td>${t.lots}</td><td>${rp(t.value)}</td><td class="text-neg font-semibold">${rp(t.stop_price)}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderToday(s) {
@@ -103,14 +103,14 @@ function renderCand(s) {
     `Momentum ${Math.round(s.config.lookback / 21)} bln (lewati ${s.config.skip_days} hari), dekat puncak ≥ ${fmtN(s.config.near_high_pct)}%. Info saja — target bulan ini dipilih pada ${fmtDate(s.reference_date)}.`;
   document.getElementById('candTable').innerHTML =
     '<thead><tr><th>#</th><th class="l">Saham</th><th>Momentum</th><th>Harga</th></tr></thead><tbody>' +
-    s.candidates.map((c) => `<tr class="${c.selected ? 'sel' : ''}"><td>${c.rank}</td><td class="l"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td><td class="text-pos">${fmtPct(c.mom_pct, 1)}</td><td>${rp(c.price)}</td></tr>`).join('') + '</tbody>';
+    s.candidates.map((c) => `<tr class="${c.selected ? 'sel' : ''}"><td class="c">${c.rank}</td><td class="l"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td><td class="${c.mom_pct >= 0 ? 'text-pos' : 'text-neg'}">${fmtPct(c.mom_pct, 1)}</td><td>${rp(c.price)}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderHist(hist) {
   const el = document.getElementById('histTable');
   if (!hist.length) { el.innerHTML = EMPTY('Belum ada riwayat'); return; }
   el.innerHTML = '<thead><tr><th class="l">Tanggal</th><th>Status</th><th>Benchmark</th><th class="l">Target</th><th class="l">Aksi</th></tr></thead><tbody>' +
-    hist.slice().reverse().map((h) => `<tr><td class="l">${fmtDate(h.as_of)}</td><td class="${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td class="text-faint">${h.benchmark_level} vs ${h.sma200}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '—'}</td></tr>`).join('') + '</tbody>';
+    hist.slice().reverse().map((h) => `<tr><td class="l">${fmtDate(h.as_of)}</td><td class="font-semibold ${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td>${num(h.benchmark_level)}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '—'}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderLive(s) {

@@ -59,10 +59,16 @@
   border-bottom: 1px solid #E5E9F0; white-space: nowrap;
 }
 .dtable th.l, .dtable td.l { text-align: left; }
+.dtable td.l { white-space: normal; }
+.dtable th.c, .dtable td.c { text-align: center; }
+.dtable td.center { text-align: center; padding-top: 16px; padding-bottom: 16px; }
 .dtable td {
   padding: 11px 12px; text-align: right; border-bottom: 1px solid #EDF0F5;
-  white-space: nowrap; font-variant-numeric: tabular-nums;
+  white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: top;
 }
+.dtable th:first-child, .dtable td:first-child { padding-left: 4px; }
+.dtable th:last-child, .dtable td:last-child { padding-right: 4px; }
+.dtable tr.total td { border-top: 2px solid #E5E9F0; border-bottom: none; font-weight: 700; color: #0F1522; }
 .dtable tbody tr:hover { background: #F5F8FC; }
 .dtable tbody tr.sel { background: #EAF3FD; }
 .dtable th.sortable { cursor: pointer; }
