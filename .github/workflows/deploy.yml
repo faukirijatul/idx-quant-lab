@@ -30,11 +30,14 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup SSH key
+      - name: Install SSH key
         if: steps.check.outputs.ready == 'true'
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
 
       - name: Pull & rebuild on VPS
         if: steps.check.outputs.ready == 'true'
@@ -42,5 +45,5 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER || 'ec2-user' }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" \
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" \
             'cd /opt/idx-quant-lab && sudo git pull --ff-only && sudo docker-compose up -d --build && curl -fs http://127.0.0.1:8765/api/health'
