@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    container_name: idx-quant-lab
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      # Prod locks (override env_file): backtest stays on the laptop, this box
+      # only serves live + the in-process weekday 16:10 WIB auto-scan.
+      BACKTEST_ENABLED: "false"
+      UNIVERSE_SOURCE: liquid
+      AUTO_SCAN_ENABLED: "true"
+    ports:
+      - "8765:8765"
+    volumes:
+      # Signals, history, config store and logs survive container rebuilds.
+      - ./state:/app/state

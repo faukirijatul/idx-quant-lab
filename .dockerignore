@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+__pycache__
+*.py[cod]
+.DS_Store
+.env
+.env.production
+.env.*
+!.env.example
+!.env.production.example
+data/
+state/
+config/live_config.json

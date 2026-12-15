@@ -120,15 +120,40 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 
 ## Scan otomatis harian (deploy)
 
-Pilih **salah satu** jalur aktif (menjalankan lebih dari satu pada jam yang sama dapat mengirim Telegram dobel):
+Server produksi hanya melayani **live + scheduler** (`BACKTEST_ENABLED=false` dikunci di `docker-compose.yml`); backtest tetap di laptop. Pilih **salah satu** jalur scan aktif agar Telegram tidak dobel:
 
 | Jalur | Cara | Biaya | Catatan |
 | --- | --- | --- | --- |
-| **GitHub Actions** (rekomendasi) | workflow `.github/workflows/daily-scan.yml`, cron Senin–Jumat 09:10 UTC = 16:10 WIB | Gratis (repo privat: 2.000 menit/bln; 1 run ≈ 1–3 menit) | Tanpa server 24/7. Cron GitHub bersifat best-effort (bisa telat beberapa menit). Set secrets `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID`, dan samakan `LIVE_CAPITAL` di workflow dengan modal dashboard. State ephemeral: holdings tidak tersinkron kecuali secret `MONGODB_URI` diisi (Atlas harus mengizinkan IP runner). |
-| **Laptop lokal (launchd)** | `make scheduler` | Gratis | Laptop harus menyala dan online pukul 16:10 hari kerja. Hapus: `make scheduler-off`. |
-| **Server 24/7** | `make serve` dengan `AUTO_SCAN_ENABLED=true` (VPS kecil / Oracle Cloud Always Free) | Gratis–murah | APScheduler in-process (Sen–Jum 16:10 WIB). Paling stabil; dashboard ikut online. |
+| **VPS + Docker** (rekomendasi) | `scripts/deploy-vps.sh` di VPS | lihat tabel di bawah | APScheduler in-process Sen–Jum 16:10 WIB, state persisten di volume `./state`, holdings selalu sinkron |
+| **Laptop lokal (launchd)** | `make scheduler` | Gratis | Laptop harus menyala dan online pukul 16:10 hari kerja. Hapus: `make scheduler-off` |
+| **GitHub Actions** | workflow manual (`workflow_dispatch`) | Gratis | Cron dimatikan agar tidak dobel dengan VPS; aktifkan lagi bila VPS berhenti (lihat komentar di `.github/workflows/daily-scan.yml`) |
 
-Di CI, `UNIVERSE_SOURCE=liquid` dipakai karena folder `data/` (cache dan CSV) tidak ikut di repo; daftar statis `config/universe.idx.txt` menjadi gantinya, lalu scan online mengambil harga terbaru via yfinance.
+### Pilihan VPS termurah (harga terverifikasi, Des 2026)
+
+Kebutuhan aplikasi kecil (FastAPI, cukup 1–2 GB RAM), semua pilihan berikut kelebihan spek:
+
+| Pilihan | Spek | Harga | Catatan |
+| --- | --- | --- | --- |
+| **Oracle Cloud Always Free** | ARM 2 OCPU, 12 GB RAM, 200 GB | Rp0 selamanya | Region Jakarta/Singapore bila kapasitas tersedia; signup butuh kartu kredit. Instance yang terlalu idle berisiko di-reclaim Oracle — redeploy mudah dengan script yang sama |
+| **Hetzner CX23** (Singapore) | x86 2 vCPU, 4 GB, 40 GB NVMe | ≈ €5.49/bln ex-VAT (~Rp100 rb) | Paling stabil di kelas murah; ketersediaan kadang habis |
+| **Contabo Cloud VPS 4** | x86 4 vCPU, 8 GB, 100 GB | €5.76/bln incl. VAT | Spek besar, CPU contended |
+
+### Deploy ke VPS
+
+```bash
+# dari laptop (di folder repo):
+scp scripts/deploy-vps.sh <user>@<IP_VPS>:/tmp/
+ssh <user>@<IP_VPS>
+sudo sh /tmp/deploy-vps.sh        # pasang Docker, buat deploy key, clone repo
+```
+
+1. Script mencetak **SSH public key** — tambahkan ke GitHub repo **Settings → Deploy keys** (read-only), lalu jalankan script lagi.
+2. Lengkapi `/opt/idx-quant-lab/.env.production` (token Telegram, `LIVE_CAPITAL` samakan dengan dashboard), jalankan script sekali lagi.
+3. Dashboard online di `http://<IP_VPS>:8765`; scan otomatis Senin–Jumat 16:10 WIB.
+
+Update versi baru: jalankan script yang sama lagi (git pull + rebuild otomatis).
+
+Di server, `UNIVERSE_SOURCE=liquid` dipakai karena folder `data/` (cache dan CSV ratusan MB) tidak ikut image; daftar statis `config/universe.idx.txt` menjadi gantinya dan harga diambil online via yfinance saat scan.
 
 ## Alur strategi
 

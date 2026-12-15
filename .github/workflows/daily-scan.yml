@@ -1,9 +1,11 @@
 name: Daily Scan
 
 on:
-  schedule:
-    # 09:10 UTC = 16:10 WIB, Senin-Jumat (setelah bursa tutup)
-    - cron: "10 9 * * 1-5"
+  # Cron dimatikan: scan harian berjalan di VPS (APScheduler via docker-compose),
+  # supaya tidak mengirim Telegram dobel. Bila VPS berhenti dan ingin memakai
+  # Actions lagi, tambahkan kembali:
+  #   schedule:
+  #     - cron: "10 9 * * 1-5"  # 09:10 UTC = 16:10 WIB, Senin-Jumat
   workflow_dispatch:
 
 permissions:
