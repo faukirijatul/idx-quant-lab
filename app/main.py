@@ -71,8 +71,9 @@ def create_app() -> FastAPI:
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def index(request: Request):
         return templates.TemplateResponse(
+            request,
             "index.html",
-            {"request": request, "version": __version__,
+            {"version": __version__,
              "backtest_enabled": get_settings().backtest_enabled},
         )
 
