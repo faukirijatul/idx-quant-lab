@@ -25,7 +25,7 @@ if ! command -v docker >/dev/null 2>&1; then
     $SUDO apt-get install -y curl git ca-certificates
     curl -fsSL https://get.docker.com | $SUDO sh
   elif command -v dnf >/dev/null 2>&1; then
-    $SUDO dnf install -y curl git docker-engine
+    $SUDO dnf install -y curl git docker || $SUDO dnf install -y curl git docker-engine
     $SUDO systemctl enable --now docker
   else
     echo "ERROR: tidak menemukan apt-get/dnf. Pasang Docker manual dulu: https://docs.docker.com/engine/install/" >&2
@@ -95,6 +95,11 @@ if command -v ufw >/dev/null 2>&1; then
 fi
 
 # --- build + start ------------------------------------------------------------
+# Container runs as uid 10001 (see Dockerfile); the bind-mounted state/data dirs
+# must be writable by that uid or the app cannot persist config/signals.
+mkdir -p state/store state/logs data
+$SUDO chown -R 10001:10001 state data || true
+
 echo "==> Build & start (docker compose)"
 $SUDO $COMPOSE up -d --build
 $SUDO $COMPOSE ps
