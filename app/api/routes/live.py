@@ -19,6 +19,19 @@ def _config(repo: ConfigRepository, settings: Settings) -> dict:
     return repo.seed_if_empty(live.default_config(settings))
 
 
+def _scan(cfg: dict) -> dict:
+    """Offline scan when cached data exists; fall back to an online scan.
+
+    The production image ships without the gitignored data cache (see
+    .dockerignore), so a purely offline scan would 500 on a fresh VPS.
+    """
+    try:
+        return live.scan(cfg, offline=True)
+    except Exception as exc:  # noqa: BLE001 - missing/stale cache is recoverable online
+        log.warning("offline scan failed (%s); retrying online", exc)
+        return live.scan(cfg, offline=False)
+
+
 @router.get("/state")
 def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
               signal_repo: SignalRepository = Depends(deps.get_signal_repo),
@@ -27,7 +40,7 @@ def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
     if state and "instructions" in state:
         return state
     cfg = _config(config_repo, settings)
-    state = live.scan(cfg, offline=True)
+    state = _scan(cfg)
     signal_repo.save(state, live.history_entry(state))
     return state
 
@@ -51,7 +64,7 @@ def update_config(body: ConfigUpdate,
     cfg = _config(config_repo, settings)
     cfg.update(body.model_dump(exclude_none=True))
     config_repo.save(cfg)
-    state = live.scan(cfg, offline=True)
+    state = _scan(cfg)
     signal_repo.save(state, live.history_entry(state))
     return state
 
@@ -64,7 +77,7 @@ def update_holdings(body: HoldingsUpdate,
     cfg = _config(config_repo, settings)
     cfg["holdings"] = {k: v.model_dump() for k, v in body.holdings.items()}
     config_repo.save(cfg)
-    state = live.scan(cfg, offline=True)
+    state = _scan(cfg)
     signal_repo.save(state, live.history_entry(state))
     return state
 
