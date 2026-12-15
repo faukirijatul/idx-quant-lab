@@ -16,3 +16,16 @@ services:
     volumes:
       # Signals, history, config store and logs survive container rebuilds.
       - ./state:/app/state
+
+  # Optional: Cloudflare Tunnel for idx.fauki.com (no public ports needed).
+  # Enable once TUNNEL_TOKEN is set in .env.production:
+  #   docker-compose --env-file .env.production --profile tunnel up -d cloudflared
+  # Plain `docker-compose up` (used by CD) leaves the tunnel container running.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: idx-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN:-}
+    depends_on:
+      - app

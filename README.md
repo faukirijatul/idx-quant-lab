@@ -153,6 +153,15 @@ sudo sh /tmp/deploy-vps.sh        # pasang Docker, buat deploy key, clone repo
 2. Lengkapi `/opt/idx-quant-lab/.env.production` (token Telegram, `LIVE_CAPITAL` samakan dengan dashboard), jalankan script sekali lagi.
 3. Dashboard online di `http://<IP_VPS>:8765`; scan otomatis Senin–Jumat 16:10 WIB.
 
+#### Akses domain via Cloudflare Tunnel (`idx.fauki.com`)
+
+1. Tambahkan domain ke Cloudflare (Free plan), pastikan record DNS lama — terutama MX/TXT untuk email — ikut terbawa, lalu ganti nameserver di registrar ke Cloudflare dan tunggu status *Active*.
+2. Di Zero Trust → Networks → Tunnels, buat tunnel **Cloudflared** (nama mis. `idx-vps`) dan tambahkan *Public hostname*: subdomain `idx` pada domain kamu → service **HTTP** ke `app:8765`.
+3. Salin token tunnel ke `.env.production` server sebagai `TUNNEL_TOKEN=...`, lalu jalankan (sekali saja):
+   `docker-compose --env-file .env.production --profile tunnel up -d cloudflared`
+4. Di Zero Trust → Access → Applications, buat aplikasi self-hosted untuk `idx.fauki.com` dengan policy *Allow* berisi email kamu saja (login OTP/Google di depan dashboard).
+5. Setelah tunnel terbukti jalan dari jaringan luar, rule port 8765 di security group boleh dihapus; port compose juga bisa dibatasi ke `127.0.0.1` bila mau.
+
 Update versi baru: jalankan script yang sama lagi (git pull + rebuild otomatis).
 
 Di server, `UNIVERSE_SOURCE=liquid` dipakai karena folder `data/` (cache dan CSV ratusan MB) tidak ikut image; daftar statis `config/universe.idx.txt` menjadi gantinya dan harga diambil online via yfinance saat scan.
