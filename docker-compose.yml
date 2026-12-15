@@ -6,9 +6,11 @@ services:
     env_file:
       - .env.production
     environment:
-      # Prod locks (override env_file): backtest stays on the laptop, this box
-      # only serves live + the in-process weekday 16:10 WIB auto-scan.
-      BACKTEST_ENABLED: "false"
+      # Prod locks (override env_file): the Backtest tab is DISPLAY-ONLY here,
+      # served from the Mongo snapshot uploaded from the laptop (full_latest);
+      # recomputing stays on the laptop. Live + weekday 16:10 WIB auto-scan run here.
+      BACKTEST_ENABLED: "true"
+      BACKTEST_RUN_ENABLED: "false"
       UNIVERSE_SOURCE: liquid
       AUTO_SCAN_ENABLED: "true"
     ports:

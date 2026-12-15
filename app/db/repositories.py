@@ -89,7 +89,16 @@ class BacktestRepository:
     def save(self, snapshot: dict, run_id: str | None = None) -> str:
         return self.store.append(BACKTESTS, snapshot, doc_id=run_id)
 
+    def save_full(self, result: dict) -> None:
+        """Persist the FULL backtest result (strategies + detail) as the shared
+        snapshot the VPS dashboard serves to the Backtest tab. Stored under a
+        fixed id so re-uploads from the laptop simply overwrite it."""
+        self.store.put(BACKTESTS, "full_latest", result)
+
     def latest(self) -> dict | None:
+        full = _clean(self.store.get(BACKTESTS, "full_latest"))
+        if full and full.get("detail"):
+            return full
         if paths.BACKTEST_JSON.exists():
             return json.loads(paths.BACKTEST_JSON.read_text())
         return None

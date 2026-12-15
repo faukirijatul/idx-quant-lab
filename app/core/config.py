@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Backtest is compute-heavy and runs on the local machine; turn it off in prod
     # so the deployment only serves live + everything else.
     backtest_enabled: bool = True
+    # Display the Backtest tab/results without allowing recomputation here.
+    # Prod (VPS) sets this false: results come from the laptop-uploaded Mongo
+    # snapshot; only the laptop actually runs backtests.
+    backtest_run_enabled: bool = True
 
     # --- live engine defaults ---
     live_mode: str = "idx"

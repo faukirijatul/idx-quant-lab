@@ -35,6 +35,10 @@ def run_backtest(repo: BacktestRepository = Depends(deps.get_backtest_repo)) -> 
     if not get_settings().backtest_enabled:
         raise HTTPException(
             403, "Backtest dimatikan di server ini. Jalankan `make backtest` di laptop.")
+    if not get_settings().backtest_run_enabled:
+        raise HTTPException(
+            403, "Menjalankan backtest dikunci di server ini (hasil berasal dari snapshot "
+                 "laptop). Jalankan `make backtest` di laptop, lalu upload ulang snapshotnya.")
     result = bt.run_backtest(write=True)
     run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     repo.save({"meta": result["meta"], "ranking": result["ranking"]}, run_id=run_id)
