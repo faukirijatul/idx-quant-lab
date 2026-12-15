@@ -25,7 +25,7 @@ if ! command -v docker >/dev/null 2>&1; then
     $SUDO apt-get install -y curl git ca-certificates
     curl -fsSL https://get.docker.com | $SUDO sh
   elif command -v dnf >/dev/null 2>&1; then
-    $SUDO dnf install -y curl git docker || $SUDO dnf install -y curl git docker-engine
+    $SUDO dnf install -y git docker || $SUDO dnf install -y git docker --allowerasing
     $SUDO systemctl enable --now docker
   else
     echo "ERROR: tidak menemukan apt-get/dnf. Pasang Docker manual dulu: https://docs.docker.com/engine/install/" >&2
