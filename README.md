@@ -118,6 +118,18 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 | GET | `/api/live/history` | log audit tiap scan |
 | POST | `/api/telegram/test` · `/api/telegram/notify` | kirim pesan uji / sinyal |
 
+## Scan otomatis harian (deploy)
+
+Pilih **salah satu** jalur aktif (menjalankan lebih dari satu pada jam yang sama dapat mengirim Telegram dobel):
+
+| Jalur | Cara | Biaya | Catatan |
+| --- | --- | --- | --- |
+| **GitHub Actions** (rekomendasi) | workflow `.github/workflows/daily-scan.yml`, cron Senin–Jumat 09:10 UTC = 16:10 WIB | Gratis (repo privat: 2.000 menit/bln; 1 run ≈ 1–3 menit) | Tanpa server 24/7. Cron GitHub bersifat best-effort (bisa telat beberapa menit). Set secrets `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID`, dan samakan `LIVE_CAPITAL` di workflow dengan modal dashboard. State ephemeral: holdings tidak tersinkron kecuali secret `MONGODB_URI` diisi (Atlas harus mengizinkan IP runner). |
+| **Laptop lokal (launchd)** | `make scheduler` | Gratis | Laptop harus menyala dan online pukul 16:10 hari kerja. Hapus: `make scheduler-off`. |
+| **Server 24/7** | `make serve` dengan `AUTO_SCAN_ENABLED=true` (VPS kecil / Oracle Cloud Always Free) | Gratis–murah | APScheduler in-process (Sen–Jum 16:10 WIB). Paling stabil; dashboard ikut online. |
+
+Di CI, `UNIVERSE_SOURCE=liquid` dipakai karena folder `data/` (cache dan CSV) tidak ikut di repo; daftar statis `config/universe.idx.txt` menjadi gantinya, lalu scan online mengambil harga terbaru via yfinance.
+
 ## Alur strategi
 
 | Kapan | Aksi |
