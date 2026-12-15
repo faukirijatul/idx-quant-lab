@@ -128,6 +128,8 @@ Server produksi hanya melayani **live + scheduler** (`BACKTEST_ENABLED=false` di
 | **Laptop lokal (launchd)** | `make scheduler` | Gratis | Laptop harus menyala dan online pukul 16:10 hari kerja. Hapus: `make scheduler-off` |
 | **GitHub Actions** | workflow manual (`workflow_dispatch`) | Gratis | Cron dimatikan agar tidak dobel dengan VPS; aktifkan lagi bila VPS berhenti (lihat komentar di `.github/workflows/daily-scan.yml`) |
 
+**CD otomatis:** workflow `.github/workflows/deploy.yml` menjalankan `git pull` + rebuild di VPS pada setiap push ke `main`, setelah secrets `VPS_HOST` dan `VPS_SSH_KEY` diisi (kunci SSH khusus CI yang public key-nya ditambahkan ke `~/.ssh/authorized_keys` di server). Tanpa secret, workflow hanya mencatat peringatan dan melewati deploy. Catatan: tab Backtest sengaja tidak ada di server (`BACKTEST_ENABLED=false` dikunci di `docker-compose.yml`) — backtest hanya di laptop.
+
 ### Pilihan VPS termurah (harga terverifikasi, Des 2026)
 
 Kebutuhan aplikasi kecil (FastAPI, cukup 1–2 GB RAM), semua pilihan berikut kelebihan spek:
