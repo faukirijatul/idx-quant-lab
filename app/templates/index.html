@@ -4,16 +4,16 @@
 <!-- ==================== BACKTEST ==================== -->
 {% if backtest_enabled %}
 <div class="view block" id="view-backtest">
-<div class="mx-auto max-w-6xl px-6">
+<div class="mx-auto max-w-6xl px-4 sm:px-6">
 
-  <header class="pt-16 pb-8">
+  <header class="pt-10 sm:pt-16 pb-6 sm:pb-8">
     <span class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-brand-dark bg-brand-soft border border-brand/30 rounded-full px-4 py-2 mb-6">
       <span class="w-2 h-2 rounded-full bg-brand"></span> Saham IDX · Backtest 10 Tahun
     </span>
-    <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-ink mb-4 leading-tight">
+    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink mb-4 leading-tight">
       Momentum Rotasi <span class="text-brand">Top 3 IDX</span>
     </h1>
-    <p class="text-lg text-muted max-w-3xl">
+    <p class="text-base sm:text-lg text-muted max-w-3xl">
       Setiap bulan pilih <b class="text-ink"><span data-p="top_n">3</span> saham IDX likuid</b> dengan momentum
       <span data-p="months">6</span> bulan terbaik yang masih dekat puncak harganya (≥ <span data-p="near_high_pct">85</span>% dari puncak 252 hari).
       Selalu di pasar — <b class="text-ink">tanpa filter IHSG</b> — kecuali saat sebuah saham
@@ -25,7 +25,7 @@
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4" id="kpis"></div>
 
-  <section id="mekanisme" class="reveal py-12">
+  <section id="mekanisme" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Mekanisme &amp; Jadwal</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2">Kapan Scan, Kapan Beli, Kapan Jual?</h2>
@@ -39,8 +39,8 @@
       </div>
     </div>
 
-    <div class="grid lg:grid-cols-[1.15fr_1fr] gap-5 mt-5">
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="grid lg:grid-cols-[1.15fr_1fr] gap-4 sm:gap-5 mt-5">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Siklus Bulanan</h3>
         <p class="text-sm text-muted mb-5">Urutan kejadian di sekitar hari rebalance</p>
         <div class="space-y-5">
@@ -77,10 +77,10 @@
         </div>
       </div>
 
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Jam Bursa IDX (WIB / UTC+7)</h3>
         <p class="text-sm text-muted mb-4">Referensi waktu eksekusi</p>
-        <div class="grid grid-cols-[1.25fr_1fr_1fr] gap-x-3 text-sm">
+        <div class="grid grid-cols-[1.25fr_1fr_1fr] gap-x-3 text-xs sm:text-sm">
           <div class="text-[11px] uppercase tracking-wide text-faint font-semibold pb-2 border-b border-line">Sesi</div>
           <div class="text-[11px] uppercase tracking-wide text-faint font-semibold pb-2 border-b border-line">Senin–Kamis</div>
           <div class="text-[11px] uppercase tracking-wide text-faint font-semibold pb-2 border-b border-line">Jumat</div>
@@ -96,30 +96,30 @@
     </div>
   </section>
 
-  <section id="sinyal" class="reveal py-12">
+  <section id="sinyal" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Cara Sinyal Terbentuk</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2">Dari Harga ke Keputusan Beli / Jual</h2>
       <p class="text-muted max-w-3xl">Lima langkah. Langkah 1–4 dikerjakan tiap hari bursa terakhir bulan; trailing stop dicek <b class="text-ink">setiap hari</b>. Semua teks di bawah (dan di Dashboard Live &amp; Telegram) berasal dari aturan yang sama dengan yang dijalankan backtest.</p>
     </div>
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
       <div class="grid gap-3" id="ruleSteps"></div>
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-5 mt-5">
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="grid lg:grid-cols-2 gap-4 sm:gap-5 mt-5">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Aturan Lengkap</h3>
         <p class="text-sm text-muted mb-4">Semua parameter yang berlaku</p>
         <div class="grid gap-3" id="ruleList"></div>
       </div>
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Situasi → Aksi</h3>
         <p class="text-sm text-muted mb-4">Panduan cepat: apa yang dilakukan di sekuritas</p>
         <div class="tbl-scroll"><table class="w-full text-sm" id="ruleSituations"></table></div>
       </div>
     </div>
 
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6 mt-5">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6 mt-5">
       <h3 class="text-lg font-semibold text-ink mb-1">Contoh Nyata Satu Rebalance</h3>
       <p class="text-sm text-muted mb-4" id="exsub"></p>
       <div class="flex gap-4 items-center p-4 rounded-xl bg-canvas border border-line mb-4" id="exchk"></div>
@@ -128,49 +128,49 @@
     </div>
   </section>
 
-  <section id="performa" class="reveal py-12">
+  <section id="performa" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Performa</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2">Pertumbuhan Modal vs IHSG</h2>
       <p class="text-muted max-w-3xl">Rp 1 → berapa kali lipat. Biaya IDX (beli 0,15% · jual 0,25%) sudah dihitung.</p>
     </div>
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
       <div class="mb-4">
         <div class="text-lg font-semibold text-ink">Kurva Ekuitas Kumulatif</div>
         <div class="text-sm text-muted mt-0.5" id="eqsub"></div>
       </div>
-      <div class="relative h-[420px]"><canvas id="eqChart"></canvas></div>
+      <div class="relative h-[280px] sm:h-[420px]"><canvas id="eqChart"></canvas></div>
     </div>
   </section>
 
   <section class="reveal pb-12">
-    <div class="grid lg:grid-cols-2 gap-5">
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="grid lg:grid-cols-2 gap-4 sm:gap-5">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <div class="text-lg font-semibold text-ink">Penurunan (Drawdown)</div>
         <div class="text-sm text-muted mt-0.5 mb-4" id="ddsub"></div>
-        <div class="relative h-[290px]"><canvas id="ddChart"></canvas></div>
+        <div class="relative h-[220px] sm:h-[290px]"><canvas id="ddChart"></canvas></div>
       </div>
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <div class="text-lg font-semibold text-ink">Return per Tahun</div>
         <div class="text-sm text-muted mt-0.5 mb-4">Momentum vs IHSG</div>
-        <div class="relative h-[290px]"><canvas id="yrChart"></canvas></div>
+        <div class="relative h-[220px] sm:h-[290px]"><canvas id="yrChart"></canvas></div>
       </div>
     </div>
   </section>
 
-  <section id="stats" class="reveal py-12">
+  <section id="stats" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Statistik Transaksi</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2">Hasil Simulasi Rp 100 Juta</h2>
       <p class="text-muted max-w-3xl">Simulasi tingkat saham (per lot 100 lembar).</p>
     </div>
-    <div class="grid lg:grid-cols-2 gap-5">
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="grid lg:grid-cols-2 gap-4 sm:gap-5">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Ringkasan</h3>
         <p class="text-sm text-muted mb-4">Dari modal awal Rp 100 juta</p>
         <div class="grid grid-cols-2 gap-3.5" id="statGrid"></div>
       </div>
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Ekspektasi &amp; Dividen</h3>
         <p class="text-sm text-muted mb-4">Menang vs kalah &amp; dividen kas</p>
         <div class="grid grid-cols-2 gap-3.5" id="statGrid2"></div>
@@ -178,7 +178,7 @@
     </div>
   </section>
 
-  <section id="transaksi" class="reveal py-12">
+  <section id="transaksi" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Riwayat Transaksi</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2">Tabel Lengkap Semua Transaksi</h2>
@@ -192,7 +192,7 @@
         </div>
         <div class="flex flex-wrap gap-2 items-center">
           <input id="search" placeholder="Cari saham… (mis. ANTM)"
-                 class="bg-canvas border border-line rounded-lg text-sm px-3.5 py-2 w-56 outline-none focus:border-line/80" />
+                 class="bg-canvas border border-line rounded-lg text-sm px-3.5 py-2 w-full sm:w-56 outline-none focus:border-line/80" />
           <label class="flex items-center gap-1.5 text-xs text-muted">Baris/page
             <select id="perPage" class="bg-canvas border border-line rounded-lg text-sm px-2.5 py-2 outline-none">
               <option value="10">10</option>
@@ -211,7 +211,7 @@
     </div>
   </section>
 
-  <section id="metodologi" class="reveal py-12">
+  <section id="metodologi" class="reveal py-8 sm:py-12">
     <div class="mb-6">
       <span class="block text-xs font-semibold tracking-widest uppercase text-brand-dark mb-3">Transparansi</span>
       <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">Metodologi &amp; Catatan Penting</h2>
@@ -235,10 +235,10 @@
 
 <!-- ==================== LIVE ==================== -->
 <div class="view {{ 'hidden' if backtest_enabled else 'block' }}" id="view-live">
-<div class="mx-auto max-w-6xl px-6">
-  <header class="pt-16 pb-6">
+<div class="mx-auto max-w-6xl px-4 sm:px-6">
+  <header class="pt-10 sm:pt-16 pb-6">
     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-3">Dashboard <span class="text-brand">Live</span></h1>
-    <p class="text-lg text-muted max-w-3xl">Momentum Rotasi IDX — semi-manual. Sistem menghitung sinyal &amp; order ticket; Anda eksekusi di broker. <b class="text-ink">Sistem tidak mengirim order.</b></p>
+    <p class="text-base sm:text-lg text-muted max-w-3xl">Momentum Rotasi IDX — semi-manual. Sistem menghitung sinyal &amp; order ticket; Anda eksekusi di broker. <b class="text-ink">Sistem tidak mengirim order.</b></p>
     <div class="flex flex-wrap gap-3 items-center mt-4" id="statusbar"></div>
     <div class="flex flex-wrap gap-2.5 items-center mt-4 p-3.5 rounded-2xl bg-surface border border-line">
       <button id="scanBtn" class="btn-primary">⟳ Scan sekarang</button>
@@ -258,7 +258,7 @@
   </header>
 
   <section class="pb-6">
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6" id="todayCard">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6" id="todayCard">
       <div class="flex flex-wrap items-center gap-3 mb-1">
         <h3 class="text-lg font-semibold text-ink">Instruksi Eksekusi</h3>
         <span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-brand-soft text-brand-dark" id="phaseTag"></span>
@@ -270,19 +270,19 @@
   </section>
 
   <section class="pb-6">
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
       <h3 class="text-lg font-semibold text-ink mb-1">Order Ticket</h3>
       <p class="text-sm text-muted mb-4" id="ticketSub">Aksi yang perlu dieksekusi di broker</p>
       <div class="tbl-scroll"><table class="dtable min-w-[700px]" id="ticketTable"></table></div>
       <p class="text-xs text-faint mt-3">Beli <span id="feeB">0,15</span>% · jual <span id="feeS">0,25</span>%. Lot = 100 lembar. <b class="text-muted">Limit</b> = batas harga order (beli: maksimal, jual: minimal), ±2 tick dari harga close terakhir. Eksekusi JUAL dulu, baru BELI.</p>
     </div>
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6 mt-5">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6 mt-5">
       <h3 class="text-lg font-semibold text-ink mb-1">Target Portofolio</h3>
       <p class="text-sm text-muted mb-4" id="targetSub">Saham IDX terpilih bulan ini</p>
       <div class="tbl-scroll"><table class="dtable min-w-[700px]" id="targetTable"></table></div>
       <p class="text-xs text-faint mt-3"><b class="text-muted">Stop</b> = jual besok bila harga close hari ini ≤ level itu. Level naik bila harga naik (trailing), tidak pernah turun.</p>
     </div>
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6 mt-5">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6 mt-5">
       <h3 class="text-lg font-semibold text-ink mb-1">Posisi Saat Ini</h3>
       <p class="text-sm text-muted mb-4">Edit lot &amp; harga rata-rata sesuai yang benar-benar terisi di sekuritas, lalu simpan</p>
       <div class="tbl-scroll"><table class="dtable min-w-[800px]" id="holdTable"></table></div>
@@ -294,13 +294,13 @@
   </section>
 
   <section class="pb-6">
-    <div class="grid lg:grid-cols-2 gap-5">
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="grid lg:grid-cols-2 gap-4 sm:gap-5">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Peringkat Hari Ini (Top 10)</h3>
         <p class="text-sm text-muted mb-4" id="candSub">Peringkat momentum</p>
         <div class="tbl-scroll"><table class="dtable min-w-[420px]" id="candTable"></table></div>
       </div>
-      <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+      <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
         <h3 class="text-lg font-semibold text-ink mb-1">Aturan Main</h3>
         <p class="text-sm text-muted mb-4" id="rulesSummary"></p>
         <div class="grid gap-3" id="liveRuleList"></div>
@@ -309,7 +309,7 @@
   </section>
 
   <section class="pb-6">
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
       <h3 class="text-lg font-semibold text-ink mb-1">Situasi → Aksi</h3>
       <p class="text-sm text-muted mb-4">Panduan cepat di sekuritas (sama dengan pesan Telegram)</p>
       <div class="tbl-scroll"><table class="w-full text-sm" id="liveSituations"></table></div>
@@ -317,7 +317,7 @@
   </section>
 
   <section class="pb-12">
-    <div class="bg-surface border border-line rounded-2xl shadow-card p-6">
+    <div class="bg-surface border border-line rounded-2xl shadow-card p-4 sm:p-6">
       <h3 class="text-lg font-semibold text-ink mb-1">Riwayat Sinyal</h3>
       <p class="text-sm text-muted mb-4">Log setiap scan (audit)</p>
       <div class="tbl-scroll"><table class="dtable min-w-[760px]" id="histTable"></table></div>

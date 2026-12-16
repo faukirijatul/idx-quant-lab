@@ -42,7 +42,7 @@
       <div class="flex items-center gap-2 text-xs text-muted font-medium mb-2.5">
         <span class="w-7 h-7 rounded-lg grid place-items-center bg-canvas border border-line text-brand">${k.ic}</span>${k.lbl}
       </div>
-      <div class="text-3xl font-bold tracking-tight ${k.cls}" data-count="${k.v}" data-suf="${k.suf}">0</div>
+      <div class="text-2xl sm:text-3xl font-bold tracking-tight ${k.cls}" data-count="${k.v}" data-suf="${k.suf}">0</div>
       <div class="text-xs text-faint mt-2">${k.sub}</div>
     </div>`).join('');
 

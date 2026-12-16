@@ -18,8 +18,12 @@
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
 .reveal.in { opacity: 1; transform: none; }
 
-/* Sticky, scrollable tables */
-.tbl-scroll { overflow: auto; }
+/* Sticky, scrollable tables. max-width + grid min-width:0 stop wide tables
+   (min-w-[700px] etc.) from blowing the page layout wider than the viewport
+   on small screens — they must scroll inside their card instead. */
+.tbl-scroll { overflow: auto; max-width: 100%; }
+.grid > * { min-width: 0; }
+body { overflow-x: clip; }
 .tbl-scroll thead th { position: sticky; top: 0; z-index: 2; background: #F8FAFC; }
 
 /* Numeric alignment */
@@ -75,6 +79,15 @@
 .dtable th.sorted { color: #1565C0; }
 
 canvas { background: transparent; }
+
+/* Small screens: tighter data tables so more columns fit before scrolling,
+   and slightly smaller tab pills in the sticky nav. */
+@media (max-width: 639px) {
+  .dtable { font-size: 12px; }
+  .dtable th { padding: 8px 8px; }
+  .dtable td { padding: 8px 8px; }
+  .tab { padding: 6px 12px; font-size: 12.5px; }
+}
 
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
