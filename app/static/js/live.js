@@ -62,8 +62,31 @@ function renderRules(s) {
   renderSituations(document.getElementById('liveSituations'), R.situations);
 }
 
-const MINI = (i, f, v, left) =>
-  `<input class="mini bg-surface border border-line rounded-lg text-[13px] px-2 py-1.5 ${left ? 'text-left w-[90px]' : 'text-right w-[78px]'}" data-i="${i}" data-f="${f}" value="${v}">`;
+const MINI_LABEL = { ticker: 'Kode saham', lots: 'Lot', avg_cost: 'Avg cost' };
+const MINI = (i, f, v, left) => {
+  const isNum = f !== 'ticker';
+  // Never render 0 as a real value: an empty field with a faint placeholder
+  // means typing starts clean (no manual deletion of the leading zero).
+  const val = isNum ? (v ? v : '') : v;
+  const ph = f === 'ticker' ? 'KODE' : '0';
+  return `<input class="mini bg-surface border border-line rounded-lg text-[13px] px-2 py-1.5 placeholder:text-faint ${left ? 'text-left w-[90px]' : 'text-right w-[78px]'}"
+    data-i="${i}" data-f="${f}" value="${val}" placeholder="${ph}"${isNum ? ' inputmode="numeric"' : ''}
+    autocomplete="off" spellcheck="false" aria-label="${MINI_LABEL[f] || f}">`;
+};
+const SPINNER = '<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10v3a7 7 0 0 1 7 7h3z" fill="currentColor"/></svg>';
+const setBtnLoading = (btn, loading, label) => {
+  if (!btn) return;
+  if (loading) {
+    btn.dataset.idle = btn.innerHTML;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = `<span class="inline-flex items-center gap-2">${SPINNER}<span>${label}</span></span>`;
+  } else {
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    if (btn.dataset.idle) btn.innerHTML = btn.dataset.idle;
+  }
+};
 
 function renderHold(s) {
   HOLD = (s.holdings || []).map((h) => ({ ticker: h.ticker, lots: h.lots, avg_cost: h.avg_cost }));
@@ -91,10 +114,17 @@ function renderHoldEdit(rows) {
         <td>${stop}</td>
         <td><button class="text-neg text-[15px] px-1.5" data-rm="${i}">✕</button></td></tr>`;
     }).join('') + '</tbody>';
-  el.querySelectorAll('input.mini').forEach((inp) => (inp.oninput = () => {
-    const v = inp.dataset.f === 'ticker' ? inp.value.toUpperCase() : +inp.value;
-    HOLD[+inp.dataset.i][inp.dataset.f] = v;
-  }));
+  el.querySelectorAll('input.mini').forEach((inp) => {
+    inp.onfocus = () => inp.select();  // typing replaces the old value wholesale
+    inp.oninput = () => {
+      if (inp.dataset.f === 'ticker') {
+        HOLD[+inp.dataset.i][inp.dataset.f] = inp.value.toUpperCase();
+      } else {
+        inp.value = inp.value.replace(/[^0-9]/g, '');
+        HOLD[+inp.dataset.i][inp.dataset.f] = inp.value === '' ? 0 : +inp.value;
+      }
+    };
+  });
   el.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { HOLD.splice(+b.dataset.rm, 1); renderHoldEdit(); }));
 }
 
@@ -146,10 +176,13 @@ document.getElementById('scanBtn').onclick = async () => {
 };
 
 document.getElementById('saveCfg').onclick = async () => {
+  const btn = document.getElementById('saveCfg');
+  setBtnLoading(btn, true, 'Menyimpan…');
   try {
     const s = await api('/api/live/config', { capital: +document.getElementById('capIn').value });
     renderLive(s); toast('Pengaturan disimpan');
   } catch (e) { toast('Gagal: ' + e.message); }
+  finally { setBtnLoading(btn, false); }
 };
 
 document.getElementById('tgTest').onclick = async () => {
@@ -164,12 +197,58 @@ document.getElementById('tgTest').onclick = async () => {
   finally { btn.disabled = false; }
 };
 
-document.getElementById('addHold').onclick = () => { HOLD.push({ ticker: '', lots: 0, avg_cost: 0 }); renderHoldEdit(); };
+document.getElementById('addHold').onclick = () => {
+  HOLD.push({ ticker: '', lots: 0, avg_cost: 0 });
+  renderHoldEdit();
+  const inputs = document.querySelectorAll('#holdTable input.mini[data-f="ticker"]');
+  const last = inputs[inputs.length - 1];
+  if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); last.focus(); }
+};
 document.getElementById('saveHold').onclick = async () => {
+  const btn = document.getElementById('saveHold');
+  const addBtn = document.getElementById('addHold');
+  const status = document.getElementById('holdStatus');
+  const focusField = (i, f) => {
+    const inp = document.querySelector(`#holdTable input.mini[data-i="${i}"][data-f="${f}"]`);
+    if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); inp.select(); }
+  };
+
+  // Validate BEFORE sending: never silently drop a half-filled row.
+  const seen = new Set();
+  for (let i = 0; i < HOLD.length; i++) {
+    const x = HOLD[i];
+    const hasData = x.ticker || +x.lots > 0 || +x.avg_cost > 0;
+    if (!hasData) continue;  // completely blank row: ignored on purpose
+    if (!x.ticker) { toast('Lengkapi kode saham pada baris ' + (i + 1) + ' dulu'); focusField(i, 'ticker'); return; }
+    if (seen.has(x.ticker)) { toast('Kode ' + x.ticker + ' dobel — hapus salah satu barisnya'); focusField(i, 'ticker'); return; }
+    seen.add(x.ticker);
+    if (!(+x.lots > 0)) { toast('Isi jumlah lot untuk ' + x.ticker + ' dulu'); focusField(i, 'lots'); return; }
+    if (!(+x.avg_cost > 0)) { toast('Isi avg cost untuk ' + x.ticker + ' dulu'); focusField(i, 'avg_cost'); return; }
+  }
+
   const h = {};
   HOLD.forEach((x) => { if (x.ticker) h[x.ticker] = { lots: +x.lots || 0, avg_cost: +x.avg_cost || 0 }; });
-  try { const s = await api('/api/live/holdings', { holdings: h }); renderLive(s); toast('Posisi disimpan'); }
-  catch (e) { toast('Gagal: ' + e.message); }
+
+  // Visible in-flight state: spinner + label on the button, status line,
+  // and every position control locked until the server answers (the save
+  // recomputes a scan, which can take several seconds).
+  setBtnLoading(btn, true, 'Menyimpan posisi…');
+  if (addBtn) addBtn.disabled = true;
+  if (status) status.textContent = 'Menyimpan posisi dan menghitung ulang sinyal… (bisa beberapa detik)';
+  document.querySelectorAll('#holdTable input.mini').forEach((inp) => { inp.disabled = true; });
+  try {
+    const s = await api('/api/live/holdings', { holdings: h });
+    renderLive(s);
+    toast('Posisi disimpan');
+    if (status) status.textContent = 'Terakhir disimpan ' + fmtDate(s.as_of);
+  } catch (e) {
+    toast('Gagal menyimpan posisi: ' + e.message);
+    if (status) status.textContent = '';
+  } finally {
+    setBtnLoading(btn, false);
+    if (addBtn) addBtn.disabled = false;
+    document.querySelectorAll('#holdTable input.mini').forEach((inp) => { inp.disabled = false; });
+  }
 };
 
 /* deep link: #live opens the Live tab directly */
