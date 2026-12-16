@@ -20,14 +20,20 @@ def build_scheduler(settings, config_repo, signal_repo, notifier):
 
     def job():
         try:
+            if notifier.enabled:
+                try:
+                    notifier.send_start("Otomatis · jadwal harian 16:10 WIB")
+                except Exception as exc:  # noqa: BLE001 - never block the scan on notify
+                    log.warning("start notification failed: %s", exc)
             cfg = config_repo.seed_if_empty(live.default_config(settings))
             state = live.scan(cfg, offline=False)
+            state["source"] = "Otomatis · jadwal harian 16:10 WIB"
             prev = signal_repo.latest()
             is_new = prev is None or prev.get("as_of") != state.get("as_of")
             signal_repo.save(state, live.history_entry(state))
             log.info("auto-scan as_of=%s status=%s new=%s",
                      state["as_of"], state["status"], is_new)
-            if is_new and notifier.enabled:
+            if notifier.enabled:
                 notifier.send_signal(state)
         except Exception as exc:  # noqa: BLE001
             log.warning("auto-scan failed: %s", exc)

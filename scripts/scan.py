@@ -24,11 +24,21 @@ def main() -> None:
     cfg_repo, sig_repo = ConfigRepository(store), SignalRepository(store)
 
     cfg = cfg_repo.seed_if_empty(live.default_config(settings))
+
+    notifier = None
+    if "--no-notify" not in sys.argv:
+        notifier = TelegramNotifier.from_settings(settings)
+        if notifier.enabled:
+            try:
+                notifier.send_start("Manual · CLI scripts/scan.py")
+            except Exception as exc:  # noqa: BLE001
+                print("Notifikasi mulai gagal:", exc)
+
     state = live.scan(cfg, offline="--offline" in sys.argv)
+    state["source"] = "Manual · CLI scripts/scan.py"
     sig_repo.save(state, live.history_entry(state))
 
     if "--no-notify" not in sys.argv:
-        notifier = TelegramNotifier.from_settings(settings)
         if notifier.enabled:
             try:
                 notifier.send_signal(state)

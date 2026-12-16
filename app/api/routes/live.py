@@ -89,7 +89,13 @@ def run_scan(body: ScanRequest,
              notifier: TelegramNotifier = Depends(deps.get_notifier),
              settings: Settings = Depends(deps.get_settings)) -> dict:
     cfg = _config(config_repo, settings)
+    if body.notify and notifier.enabled:
+        try:
+            notifier.send_start("Manual · tombol Scan dashboard")
+        except Exception as exc:  # noqa: BLE001 - never block the scan on notify
+            log.warning("start notification failed: %s", exc)
     state = live.scan(cfg, offline=body.offline)
+    state["source"] = "Manual · tombol Scan dashboard"
     signal_repo.save(state, live.history_entry(state))
 
     notified = False
