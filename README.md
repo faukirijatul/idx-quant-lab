@@ -64,11 +64,25 @@ idx-stocks/
 │   ├── db/                       # client (Mongo + fallback file) · repositories
 │   ├── models/schemas.py
 │   ├── templates/ static/        # UI Tailwind (tanpa gradient)
-├── scripts/                      # fetch_data · fetch_dividends · run_backtest · scan
+├── scripts/                      # fetch_data · dividends · backtest · scan · deploy-vps · upload_backtest
+├── .github/workflows/            # deploy (CD ke VPS) · daily-scan (manual)
+├── Dockerfile · docker-compose.yml
 ├── config/ data/ state/
 ├── requirements.txt
 └── Makefile
 ```
+
+## Tech stack
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Backend | Python 3.11, FastAPI + Uvicorn (1 worker), Pydantic Settings, APScheduler (cron Sen–Jum 16:10 WIB) |
+| Frontend | Jinja2 + Tailwind CSS, Chart.js, vanilla JavaScript |
+| Penyimpanan | MongoDB Atlas (utama, via PyMongo) dengan fallback file-store lokal di `state/store/` |
+| Data pasar | yfinance (harga & volume online), TradingView (refresh universe & nama emiten), cache CSV lokal untuk backtest |
+| Notifikasi | Telegram Bot API (notifikasi mulai scan + hasil sinyal, via httpx) |
+| Deployment | Docker + Docker Compose di **AWS EC2** (Amazon Linux 2023); CD via GitHub Actions (push `main` → SSH deploy + health check) |
+| Domain & akses | DNS di Cloudflare, **Cloudflare Tunnel** (`cloudflared`) untuk `idx.fauki.com`, login Cloudflare Zero Trust Access |
 
 **Alur data:** `scripts/` → `services/` → `db/` → `api/routes` → `templates/static`.
 Lapisan `services` tidak tahu HTTP; `routes` tidak berisi logika bisnis.
@@ -85,7 +99,7 @@ MONGODB_URI=mongodb+srv://...
 MONGODB_DB=idx-quant-lab
 TELEGRAM_BOT_TOKEN=123456:ABC...
 TELEGRAM_CHANNEL_ID=-100...
-AUTO_SCAN_ENABLED=false   # true = scan otomatis tiap hari kerja 16:10 WIB
+AUTO_SCAN_ENABLED=true    # scan otomatis Sen–Jum 16:10 WIB (di server dikunci true via compose)
 ```
 
 * **MongoDB kosong** → aplikasi memakai *file store* di `state/store/` (tetap jalan offline).
@@ -110,7 +124,7 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 | --- | --- | --- |
 | GET | `/api/health` | status app, backend storage, telegram |
 | GET | `/api/backtest` | hasil backtest (tab Backtest) |
-| POST | `/api/backtest/run` | hitung ulang backtest |
+| POST | `/api/backtest/run` | hitung ulang backtest (hanya di laptop; di server terkunci) |
 | GET | `/api/live/state` | sinyal terbaru |
 | POST | `/api/live/scan` | scan ulang (`{offline, notify}`) |
 | GET/POST | `/api/live/config` | baca/ubah modal & parameter |
@@ -120,25 +134,14 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 
 ## Scan otomatis harian (deploy)
 
-Server produksi hanya melayani **live + scheduler** (`BACKTEST_ENABLED=false` dikunci di `docker-compose.yml`); backtest tetap di laptop. Pilih **salah satu** jalur scan aktif agar Telegram tidak dobel:
+Server produksi (AWS EC2 + Docker) melayani **Live + scheduler scan Sen–Jum 16:10 WIB**; tab Backtest tampil read-only dari snapshot MongoDB, hitung ulang tetap hanya di laptop. Scan hanya berjalan dari server agar notifikasi Telegram tidak dobel:
 
-| Jalur | Cara | Biaya | Catatan |
-| --- | --- | --- | --- |
-| **VPS + Docker** (rekomendasi) | `scripts/deploy-vps.sh` di VPS | lihat tabel di bawah | APScheduler in-process Sen–Jum 16:10 WIB, state persisten di volume `./state`, holdings selalu sinkron |
-| **Laptop lokal (launchd)** | `make scheduler` | Gratis | Laptop harus menyala dan online pukul 16:10 hari kerja. Hapus: `make scheduler-off` |
-| **GitHub Actions** | workflow manual (`workflow_dispatch`) | Gratis | Cron dimatikan agar tidak dobel dengan VPS; aktifkan lagi bila VPS berhenti (lihat komentar di `.github/workflows/daily-scan.yml`) |
+| Komponen | Cara | Catatan |
+| --- | --- | --- |
+| **Server AWS EC2 + Docker** | `scripts/deploy-vps.sh` di VPS | APScheduler in-process Sen–Jum 16:10 WIB mengirim notifikasi mulai + hasil ke Telegram; state persisten di volume `./state` (dan MongoDB Atlas bila terkonfigurasi) |
+| **CD GitHub Actions** | push ke `main` → workflow `deploy.yml` | SSH ke VPS, `git pull` + rebuild + health check otomatis |
 
 **CD otomatis:** workflow `.github/workflows/deploy.yml` menjalankan `git pull` + rebuild di VPS pada setiap push ke `main`, setelah secrets `VPS_HOST` dan `VPS_SSH_KEY` diisi (kunci SSH khusus CI yang public key-nya ditambahkan ke `~/.ssh/authorized_keys` di server). Tanpa secret, workflow hanya mencatat peringatan dan melewati deploy. Catatan: di server tab Backtest **tampil read-only** dari snapshot MongoDB (`full_latest`) yang diunggah dari laptop dengan `python scripts/upload_backtest.py` (atau dijalankan di dalam container VPS setelah file disalin ke folder `state/`); menjalankan ulang backtest tetap hanya di laptop (`BACKTEST_RUN_ENABLED=false` dikunci di compose).
-
-### Pilihan VPS termurah (harga terverifikasi, Des 2026)
-
-Kebutuhan aplikasi kecil (FastAPI, cukup 1–2 GB RAM), semua pilihan berikut kelebihan spek:
-
-| Pilihan | Spek | Harga | Catatan |
-| --- | --- | --- | --- |
-| **Oracle Cloud Always Free** | ARM 2 OCPU, 12 GB RAM, 200 GB | Rp0 selamanya | Region Jakarta/Singapore bila kapasitas tersedia; signup butuh kartu kredit. Instance yang terlalu idle berisiko di-reclaim Oracle — redeploy mudah dengan script yang sama |
-| **Hetzner CX23** (Singapore) | x86 2 vCPU, 4 GB, 40 GB NVMe | ≈ €5.49/bln ex-VAT (~Rp100 rb) | Paling stabil di kelas murah; ketersediaan kadang habis |
-| **Contabo Cloud VPS 4** | x86 4 vCPU, 8 GB, 100 GB | €5.76/bln incl. VAT | Spek besar, CPU contended |
 
 ### Deploy ke VPS
 
@@ -151,12 +154,12 @@ sudo sh /tmp/deploy-vps.sh        # pasang Docker, buat deploy key, clone repo
 
 1. Script mencetak **SSH public key** — tambahkan ke GitHub repo **Settings → Deploy keys** (read-only), lalu jalankan script lagi.
 2. Lengkapi `/opt/idx-quant-lab/.env.production` (token Telegram, `LIVE_CAPITAL` samakan dengan dashboard), jalankan script sekali lagi.
-3. Dashboard online di `http://<IP_VPS>:8765`; scan otomatis Senin–Jumat 16:10 WIB.
+3. Dashboard online di `https://idx.fauki.com` (setelah tunnel pada langkah berikutnya terpasang); scan otomatis Senin–Jumat 16:10 WIB.
 
 #### Akses domain via Cloudflare Tunnel (`idx.fauki.com`)
 
-1. Tambahkan domain ke Cloudflare (Free plan), pastikan record DNS lama — terutama MX/TXT untuk email — ikut terbawa, lalu ganti nameserver di registrar ke Cloudflare dan tunggu status *Active*.
-2. Di Zero Trust → Networks → Tunnels, buat tunnel **Cloudflared** (nama mis. `idx-vps`) dan tambahkan *Public hostname*: subdomain `idx` pada domain kamu → service **HTTP** ke `app:8765`.
+1. Tambahkan domain ke Cloudflare, pastikan record DNS lama — terutama MX/TXT untuk email — ikut terbawa, lalu ganti nameserver di registrar ke Cloudflare dan tunggu status *Active*.
+2. Di Zero Trust → Networks → Tunnels, buat tunnel **Cloudflared** (nama mis. `idx-vps`) dan tambahkan *Public hostname*: subdomain `idx` pada domain kamu → service **HTTP** ke `app.internal:8765`.
 3. Salin token tunnel ke `.env.production` server sebagai `TUNNEL_TOKEN=...`, lalu jalankan (sekali saja):
    `docker-compose --env-file .env.production --profile tunnel up -d cloudflared`
 4. Di Zero Trust → Access → Applications, buat aplikasi self-hosted untuk `idx.fauki.com` dengan policy *Allow* berisi email kamu saja (login OTP/Google di depan dashboard).
@@ -171,7 +174,7 @@ Di server, `UNIVERSE_SOURCE=liquid` dipakai karena folder `data/` (cache dan CSV
 | Kapan | Aksi |
 | --- | --- |
 | Hari bursa terakhir bulan, ~16:00 WIB | Harga penutupan terbentuk |
-| ~16:00–16:15 WIB | **Scan + keputusan** (momentum, near-high, filter IHSG, stop) |
+| ~16:00–16:15 WIB | **Scan + keputusan** (momentum, near-high, trailing stop) |
 | Hari bursa berikutnya | **Eksekusi** beli/jual (limit order) |
 | Hari bursa lain | Scan harian: hanya aksi proteksi (trailing stop); `AUTO_SCAN_ENABLED=true` |
 
