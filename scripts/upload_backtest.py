@@ -36,7 +36,7 @@ def main() -> None:
     print(f"Uploaded {path.name} ({size_kb:.0f} KB) -> backend={type(store).__name__} "
           f"db={settings.mongodb_db} doc=backtests/full_latest")
     if type(store).__name__ != "MongoStore":
-        print("WARNING: MongoDB TIDAK terjangkau dari mesin ini — snapshot hanya "
+        print("WARNING: MongoDB TIDAK terjangkau dari mesin ini - snapshot hanya "
               "tersimpan di file store lokal. Jalankan dari jaringan/VPS yang "
               "bisa menjangkau Atlas agar benar-benar masuk MongoDB.")
     print("Sekarang tab Backtest di server membaca snapshot ini.")

@@ -90,7 +90,7 @@
   ].map(([c, l, a]) => `
     <div class="flex-1 min-w-[160px] p-3.5 rounded-xl bg-canvas border border-line">
       <b class="block text-[11.5px] uppercase tracking-wide text-faint mb-1">${l}</b>
-      <div class="font-semibold ${c}">${a.length ? a.join(', ') : '—'}</div>
+      <div class="font-semibold ${c}">${a.length ? a.join(', ') : '-'}</div>
     </div>`).join('');
 
   /* ---- charts (flat colors, no gradients) ---- */
@@ -220,7 +220,7 @@
     if (view === 'trades') {
       document.getElementById('txBody').innerHTML = slice.map((t, i) => {
         const ev = t.div_events || [];
-        const dtxt = ev.length === 0 ? '—' : (ev.length === 1 ? fmtDate(ev[0].date) : fmtDate(ev[0].date) + ' +' + (ev.length - 1));
+        const dtxt = ev.length === 0 ? '-' : (ev.length === 1 ? fmtDate(ev[0].date) : fmtDate(ev[0].date) + ' +' + (ev.length - 1));
         const dtsTitle = ev.map((e) => fmtDate(e.date) + ' (' + rp(e.total) + ')').join(' · ');
         return `<tr>
           <td class="c text-center text-faint">${(page - 1) * perPage + i + 1}</td>
@@ -228,8 +228,8 @@
           <td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td>
           <td>${t.months} bln</td><td>${rp(t.entry_price)}</td><td>${rp(t.exit_price)}</td>
           <td><span class="text-[11.5px] font-semibold px-2 py-1 rounded-full ${t.return_pct > 0 ? 'bg-pos-soft text-pos' : 'bg-neg-soft text-neg'}">${fmtPct(t.return_pct)}</span></td>
-          <td>${t.dividends > 0 ? '<span class="text-[11.5px] font-semibold px-2 py-1 rounded-full bg-brand-soft text-brand-dark">' + rp(t.dividends) + '</span>' : '<span class="text-faint">—</span>'}</td>
-          <td class="${t.div_yield_pct > 0 ? 'text-brand-dark' : 'text-faint'}">${t.div_yield_pct > 0 ? t.div_yield_pct.toFixed(2) + '%' : '—'}</td>
+          <td>${t.dividends > 0 ? '<span class="text-[11.5px] font-semibold px-2 py-1 rounded-full bg-brand-soft text-brand-dark">' + rp(t.dividends) + '</span>' : '<span class="text-faint">-</span>'}</td>
+          <td class="${t.div_yield_pct > 0 ? 'text-brand-dark' : 'text-faint'}">${t.div_yield_pct > 0 ? t.div_yield_pct.toFixed(2) + '%' : '-'}</td>
           <td class="text-faint" title="${dtsTitle}">${dtxt}</td>
           <td class="${t.pnl > 0 ? 'text-pos' : 'text-neg'}">${t.pnl > 0 ? '+' : ''}${rp(t.pnl)}</td></tr>`;
       }).join('');
@@ -276,16 +276,16 @@
   /* ---- methodology notes ---- */
   const NOTES = [
     ['🧭', 'Universe Saham', META.universe_source === 'all'
-      ? `Universe = ${META.universe} saham IDX — <b>seluruh saham tercatat</b> di BEI, diperbarui otomatis tiap bulan dari screener TradingView.`
+      ? `Universe = ${META.universe} saham IDX - <b>seluruh saham tercatat</b> di BEI, diperbarui otomatis tiap bulan dari screener TradingView.`
       : META.universe_source === 'liquid_auto'
         ? `Universe = ${META.universe} saham <b>paling likuid</b> IDX (top-N berdasarkan nilai transaksi), <b>dihitung ulang otomatis tiap bulan</b>. Tiap bulan hanya yang turnover &gt; Rp 20 M/hari yang dipilih.`
         : `Universe = ${META.universe} saham <b>likuid</b> IDX (daftar statis terkurasi di <code class="bg-brand-soft text-brand-dark px-1.5 py-0.5 rounded text-xs">config/universe.idx.txt</code>).`],
     ['🧮', 'Data', `Harga harian disesuaikan (total return) untuk ${META.universe} saham IDX plus indeks IHSG (^JKSE), ${META.period}.`],
-    ['💰', 'Dividen', `Harga memakai basis <b>total return</b> (dividen diinvestasikan kembali). Tabel transaksi juga menampilkan <b>dividen kas per posisi</b> (tanggal ex-date, Rp, dan yield) sebagai informasi — komponen ini sudah termasuk dalam return. Total dividen kas yang diterima: <b>${rp(ST.total_dividends || 0)}</b>.`],
+    ['💰', 'Dividen', `Harga memakai basis <b>total return</b> (dividen diinvestasikan kembali). Tabel transaksi juga menampilkan <b>dividen kas per posisi</b> (tanggal ex-date, Rp, dan yield) sebagai informasi - komponen ini sudah termasuk dalam return. Total dividen kas yang diterima: <b>${rp(ST.total_dividends || 0)}</b>.`],
     ['⚖️', 'Pembanding IHSG', `Indeks IHSG (^JKSE) adalah indeks <b>harga</b> (tanpa dividen). IHSG ${fmtPct(IHSG.cagr)} CAGR sepanjang periode.`],
     ['🎯', 'Hasil', `Momentum rotasi Top ${META.params.top_n}: Sharpe ${MOM.sharpe}, CAGR ${fmtPct(MOM.cagr)}, MaxDD ${fmtPct(MOM.max_dd)}. Pembanding: Buy &amp; Hold IHSG ${fmtPct(IHSG.cagr)} CAGR.`],
     ['🎲', 'Bias Survivorship', `Universe = saham yang masih ada hari ini. Aturan yang sama pada universe point-in-time (semua saham IDX yang likuid saat itu) menghasilkan ${fmtPct(S.momentum_pit.cagr)} CAGR, MaxDD ${fmtPct(S.momentum_pit.max_dd)}.`],
-    ['🛡️', 'Proteksi Risiko', `Dua lapis proteksi — trailing stop ${fmtN(META.params.stop_loss_pct)}% harian dan filter dekat puncak (≥${fmtN(META.params.near_high_pct)}% dari puncak 252 hari). <b>Tanpa filter IHSG</b>: portofolio selalu di pasar, sehingga Max Drawdown ${fmtPct(MOM.max_dd)} dengan CAGR ${fmtPct(MOM.cagr)} (Sharpe ${MOM.sharpe}).`],
+    ['🛡️', 'Proteksi Risiko', `Dua lapis proteksi - trailing stop ${fmtN(META.params.stop_loss_pct)}% harian dan filter dekat puncak (≥${fmtN(META.params.near_high_pct)}% dari puncak 252 hari). <b>Tanpa filter IHSG</b>: portofolio selalu di pasar, sehingga Max Drawdown ${fmtPct(MOM.max_dd)} dengan CAGR ${fmtPct(MOM.cagr)} (Sharpe ${MOM.sharpe}).`],
     ['⏱️', 'Eksekusi', `Sinyal dihitung dari harga close hari t dan dieksekusi pada close t+${META.params.exec_lag_days}, biaya beli ${fmtN(META.params.fee_buy_pct)}% / jual ${fmtN(META.params.fee_sell_pct)}% sudah dihitung. Stop memakai harga close, bukan intraday; gap, ARA/ARB dan slippage nyata tidak dimodelkan.`],
     ['⚠️', 'Peringatan', `Terkonsentrasi di ${META.params.top_n} saham, mengabaikan pajak/slippage/likuiditas riil. Bukan rekomendasi investasi.`],
   ];

@@ -13,7 +13,7 @@ COPY config/ ./config/
 COPY scripts/ ./scripts/
 
 # Runtime dirs (state/ is persisted via a compose volume; data/ is a local
-# gitignored cache and intentionally not baked into the image — prod scans
+# gitignored cache and intentionally not baked into the image - prod scans
 # online with the static liquid universe).
 RUN useradd -m -u 10001 appuser \
     && mkdir -p state/store state/logs data \

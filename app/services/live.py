@@ -1,6 +1,6 @@
 """Live scan service: turn the latest market data into a ready-to-execute ticket.
 
-Pure orchestration — it computes the signal and returns a state document. It does
+Pure orchestration - it computes the signal and returns a state document. It does
 NOT place orders and does NOT persist anything; the API layer stores the result
 and the notifier broadcasts it.
 """
@@ -263,7 +263,7 @@ def scan(cfg: dict, offline: bool = False) -> dict:
             exits[tk] = "kena trailing stop %g%% (turun ≥ %g%% dari puncak sejak rebalance)" % (
                 stop_pct, stop_pct)
         elif not in_market:
-            exits[tk] = ("IHSG di bawah SMA%d — pindah ke kas" % cfg["trend_filter"]
+            exits[tk] = ("IHSG di bawah SMA%d - pindah ke kas" % cfg["trend_filter"]
                          if cfg.get("trend_filter") else "pindah ke kas")
     prices = {tk: round(float(px[tk].iloc[-1]), 0) for tk in holdings if tk in px.columns}
     ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)

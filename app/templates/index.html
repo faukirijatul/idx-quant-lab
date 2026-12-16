@@ -16,9 +16,9 @@
     <p class="text-base sm:text-lg text-muted max-w-3xl">
       Setiap bulan pilih <b class="text-ink"><span data-p="top_n">3</span> saham IDX likuid</b> dengan momentum
       <span data-p="months">6</span> bulan terbaik yang masih dekat puncak harganya (≥ <span data-p="near_high_pct">85</span>% dari puncak 252 hari).
-      Selalu di pasar — <b class="text-ink">tanpa filter IHSG</b> — kecuali saat sebuah saham
+      Selalu di pasar - <b class="text-ink">tanpa filter IHSG</b> - kecuali saat sebuah saham
       turun <b class="text-ink"><span data-p="stop_loss_pct">12</span>% dari puncaknya</b> (trailing stop, dicek <b class="text-ink">setiap hari</b>).
-      Dari <b class="text-ink" id="nuniv">—</b> saham IDX, <span id="period">—</span>.
+      Dari <b class="text-ink" id="nuniv">-</b> saham IDX, <span id="period">-</span>.
     </p>
     <div class="flex flex-wrap gap-2.5 mt-6" id="metarow"></div>
   </header>
@@ -54,7 +54,7 @@
             <div class="w-11 h-11 shrink-0 rounded-xl grid place-items-center font-bold bg-canvas border border-line text-brand">2</div>
             <div><div class="text-xs font-semibold text-brand-dark mb-1">~15:50–16:00 WIB (pra-penutupan)</div>
               <h4 class="text-[15px] font-semibold text-ink">Harga penutupan terbentuk</h4>
-              <p class="text-sm text-muted">Order masuk lewat pra-penutupan; harga close final ditetapkan di akhir sesi ini — belum bisa dipakai scan.</p></div>
+              <p class="text-sm text-muted">Order masuk lewat pra-penutupan; harga close final ditetapkan di akhir sesi ini - belum bisa dipakai scan.</p></div>
           </div>
           <div class="flex gap-4">
             <div class="w-11 h-11 shrink-0 rounded-xl grid place-items-center font-bold bg-canvas border border-line text-brand">3</div>
@@ -71,8 +71,8 @@
           <div class="flex gap-4">
             <div class="w-11 h-11 shrink-0 rounded-xl grid place-items-center font-bold bg-canvas border border-line text-brand">5</div>
             <div><div class="text-xs font-semibold text-brand-dark mb-1">Setiap hari bursa · scan setelah tutup</div>
-              <h4 class="text-[15px] font-semibold text-ink">PROTEKSI HARIAN — tahan atau keluar</h4>
-              <p class="text-sm text-muted">Tiap hari dicek satu hal: apakah ada saham yang close-nya turun <span data-p="stop_loss_pct">12</span>% dari puncak sejak rebalance → jual besok, slot jadi kas. Tidak ada filter IHSG — posisi lain dipertahankan. Bila tidak ada → tidak ada aksi, tahan sampai rebalance berikutnya.</p></div>
+              <h4 class="text-[15px] font-semibold text-ink">PROTEKSI HARIAN - tahan atau keluar</h4>
+              <p class="text-sm text-muted">Tiap hari dicek satu hal: apakah ada saham yang close-nya turun <span data-p="stop_loss_pct">12</span>% dari puncak sejak rebalance → jual besok, slot jadi kas. Tidak ada filter IHSG - posisi lain dipertahankan. Bila tidak ada → tidak ada aksi, tahan sampai rebalance berikutnya.</p></div>
           </div>
         </div>
       </div>
@@ -238,7 +238,7 @@
 <div class="mx-auto max-w-6xl px-4 sm:px-6">
   <header class="pt-10 sm:pt-16 pb-6">
     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-3">Dashboard <span class="text-brand">Live</span></h1>
-    <p class="text-base sm:text-lg text-muted max-w-3xl">Momentum Rotasi IDX — semi-manual. Sistem menghitung sinyal &amp; order ticket; Anda eksekusi di broker. <b class="text-ink">Sistem tidak mengirim order.</b></p>
+    <p class="text-base sm:text-lg text-muted max-w-3xl">Momentum Rotasi IDX - semi-manual. Sistem menghitung sinyal &amp; order ticket; Anda eksekusi di broker. <b class="text-ink">Sistem tidak mengirim order.</b></p>
     <div class="flex flex-wrap gap-3 items-center mt-4" id="statusbar"></div>
     <div class="flex flex-wrap gap-2.5 items-center mt-4 p-3.5 rounded-2xl bg-surface border border-line">
       <button id="scanBtn" class="btn-primary">⟳ Scan sekarang</button>
@@ -271,7 +271,7 @@
         <span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-brand-soft text-brand-dark" id="phaseTag"></span>
       </div>
       <p class="text-sm text-muted mb-4" id="phaseText"></p>
-      <div class="text-xl font-bold text-ink mb-3" id="headline">—</div>
+      <div class="text-xl font-bold text-ink mb-3" id="headline">-</div>
       <ol class="grid gap-2" id="instrList"></ol>
     </div>
   </section>
@@ -333,7 +333,7 @@
   </section>
 
   <footer class="border-t border-line py-10">
-    <p class="text-xs text-faint max-w-3xl leading-relaxed"><b class="text-muted">PENTING:</b> Alat bantu, bukan penasihat keuangan. Sistem tidak mengirim order — semua eksekusi manual dan tanggung jawab pengguna. Data Yahoo Finance (EOD). Kinerja masa lalu tidak menjamin masa depan.</p>
+    <p class="text-xs text-faint max-w-3xl leading-relaxed"><b class="text-muted">PENTING:</b> Alat bantu, bukan penasihat keuangan. Sistem tidak mengirim order - semua eksekusi manual dan tanggung jawab pengguna. Data Yahoo Finance (EOD). Kinerja masa lalu tidak menjamin masa depan.</p>
   </footer>
 </div>
 </div>

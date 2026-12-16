@@ -74,11 +74,11 @@ def build_rules(p: dict) -> dict:
          "text": "Hanya saham dengan nilai transaksi rata-rata 60 hari > Rp %s miliar/hari, riwayat "
                  "harga ≥ 252 hari, dan harga close terakhir ≥ %s%% dari harga tertinggi 252 hari. "
                  "Urutkan dari momentum terbesar." % (_n(mt), _n(nh))},
-        {"title": "Cek arah pasar (filter IHSG) — setiap hari",
+        {"title": "Cek arah pasar (filter IHSG) - setiap hari",
          "text": ("IHSG close di atas rata-rata %d hari (SMA%d) → boleh punya posisi. Di bawah → "
                   "100%% kas. Masuk lagi saat IHSG kembali close di atas SMA%d." % (ma, ma, ma))
          if ma else
-         "Tanpa filter tren: strategi selalu di pasar. Tidak ada aturan pindah ke kas karena IHSG — "
+         "Tanpa filter tren: strategi selalu di pasar. Tidak ada aturan pindah ke kas karena IHSG - "
          "posisi hanya keluar karena trailing stop atau rebalance bulanan."},
         {"title": "Ambil %d teratas, bobot sama" % n,
          "text": "Beli peringkat 1–%d, masing-masing %s%% dari modal, dibulatkan ke lot (1 lot = 100 "
@@ -115,7 +115,7 @@ def build_rules(p: dict) -> dict:
          if ma else
          "Tanpa filter pasar: portofolio selalu terinvestasi pada target bulan itu (yang belum kena "
          "stop), naik maupun turun mengikuti pasar. Satu-satunya perlindungan harian adalah trailing "
-         "stop — sadar Max Drawdown bisa ≈ −44%."},
+         "stop - sadar Max Drawdown bisa ≈ −44%."},
         {"icon": "🛑", "title": "Trailing stop %s%% (harian)" % _n(stop),
          "text": "Titik acuan = harga close tertinggi sejak hari rebalance terakhir (di-reset tiap "
                  "rebalance). Bila close ≤ %s%% dari titik itu (turun ≥ %s%%) → jual seluruh lot "
@@ -124,7 +124,7 @@ def build_rules(p: dict) -> dict:
         {"icon": "⏱️", "title": "Jadwal & eksekusi",
          "text": "Scan setelah bursa tutup (±16:10 WIB) memakai harga close hari itu. Order dipasang "
                  "di hari bursa berikutnya sebagai limit order (sinyal pada close t, transaksi pada "
-                 "close t+1 — persis seperti di backtest)."},
+                 "close t+1 - persis seperti di backtest)."},
         {"icon": "💸", "title": "Biaya",
          "text": "Beli %s%% · jual %s%% (sudah dihitung di backtest). Pajak, slippage, dan antrean "
                  "ARA/ARB tidak dimodelkan." % (_n(fb), _n(fs))},
@@ -140,7 +140,7 @@ def build_rules(p: dict) -> dict:
                    "dimiliki, sesuaikan yang ditahan ke %s%% modal." % (n, n, _n(w))},
         {"tone": "sell", "when": "Kapan saja: close saham yang Anda pegang ≤ %s%% dari titik tertinggi "
                                  "(trailing stop)" % _n(keep),
-         "action": "Besok: JUAL seluruh lot saham itu. Jangan beli pengganti — slot jadi kas sampai "
+         "action": "Besok: JUAL seluruh lot saham itu. Jangan beli pengganti - slot jadi kas sampai "
                    "rebalance berikutnya."},
         {"tone": "hold", "when": "Hari lain (tidak ada kondisi di atas)",
          "action": "TIDAK ADA AKSI. Tahan posisi. Abaikan perubahan peringkat di antara rebalance."},
@@ -188,7 +188,7 @@ def build_instructions(s: dict) -> dict:
 
     if not ticket:
         if s["status"] == "CASH":
-            headline = "TIDAK ADA ORDER — TETAP 100% KAS"
+            headline = "TIDAK ADA ORDER - TETAP 100% KAS"
             if cfg.get("trend_filter"):
                 lines.append("IHSG %s di bawah SMA%d (%s). Tetap kas, jangan beli saham apa pun sampai ada "
                              "sinyal masuk." % (num(b["level"]), cfg["trend_filter"], num(b["sma200"])))
@@ -196,24 +196,24 @@ def build_instructions(s: dict) -> dict:
                 lines.append("Tidak ada target yang layak dibeli saat ini. Tetap kas sampai rebalance "
                              "berikutnya.")
         elif s["target"]:
-            headline = "TIDAK ADA ORDER — TAHAN SEMUA POSISI"
+            headline = "TIDAK ADA ORDER - TAHAN SEMUA POSISI"
             lines.append("Portofolio Anda sudah sesuai target. Jangan jual/beli hanya karena peringkat "
                          "berubah.")
         else:
-            headline = "TIDAK ADA ORDER — TETAP KAS"
+            headline = "TIDAK ADA ORDER - TETAP KAS"
             lines.append("Tidak ada saham yang memenuhi syarat saat ini (atau target sudah kena stop). "
                          "Tunggu rebalance berikutnya.")
     else:
-        headline = "%d JUAL · %d BELI — eksekusi %s" % (len(sells), len(buys), label_date(exec_d))
+        headline = "%d JUAL · %d BELI - eksekusi %s" % (len(sells), len(buys), label_date(exec_d))
         lines.append("Pasang order di hari bursa berikutnya (%s, perkiraan; hari libur bursa tidak "
                      "dihitung), mulai sesi 1 (09:00 WIB). Gunakan LIMIT order, bukan market order."
                      % label_date(exec_d))
         for r in sells:
-            lines.append("JUAL %s — %d lot (%s lembar), limit minimal %s. Alasan: %s."
+            lines.append("JUAL %s - %d lot (%s lembar), limit minimal %s. Alasan: %s."
                          % (r["ticker"], r["lots"], f"{r['lots'] * 100:,}".replace(",", "."),
                             rp(r.get("limit_price", r["price"])), r["reason"]))
         for r in buys:
-            lines.append("BELI %s — %d lot (%s lembar), limit maksimal %s (≈ %s). Alasan: %s."
+            lines.append("BELI %s - %d lot (%s lembar), limit maksimal %s (≈ %s). Alasan: %s."
                          % (r["ticker"], r["lots"], f"{r['lots'] * 100:,}".replace(",", "."),
                             rp(r.get("limit_price", r["price"])), rp(r["value"]), r["reason"]))
         if sells and buys:
@@ -231,9 +231,9 @@ def build_instructions(s: dict) -> dict:
         lines.append("Level stop yang dipantau (jual besok bila close ≤ level): %s." %
                      ", ".join("%s %s" % (h["ticker"], rp(h["stop_price"])) for h in stops))
 
-    phase = ("Hari rebalance bulanan — portofolio dipilih ulang"
+    phase = ("Hari rebalance bulanan - portofolio dipilih ulang"
              if s.get("rebalance_day") else
-             "Cek harian — hanya proteksi (trailing stop%s); portofolio tidak dipilih ulang"
+             "Cek harian - hanya proteksi (trailing stop%s); portofolio tidak dipilih ulang"
              % (" & filter IHSG" if cfg.get("trend_filter") else ""))
     return {"headline": headline, "phase_text": phase, "instructions": lines,
             "exec_date": exec_d.isoformat()}

@@ -1,4 +1,4 @@
-# IDX Quant Lab — Momentum Rotasi IDX
+# IDX Quant Lab - Momentum Rotasi IDX
 
 Backtest **dan** dashboard live (semi-manual) untuk strategi **Momentum Rotasi** pada
 **seluruh saham Bursa Efek Indonesia (IDX/BEI)**, dibungkus sebagai aplikasi **FastAPI**
@@ -14,7 +14,7 @@ biaya IDX (beli 0,15% · jual 0,25%), harga basis total return (dividen diinvest
 | Aturan | Nilai |
 | --- | --- |
 | Seleksi (bulanan) | top 3 momentum 126 hari, **dilewati 5 hari terakhir**, hanya saham ≥ **85% dari puncak 252 hari**, turnover > Rp 20 M/hari |
-| Filter pasar | **tidak ada** — selalu di pasar (tidak pernah pindah ke kas karena IHSG) |
+| Filter pasar | **tidak ada** - selalu di pasar (tidak pernah pindah ke kas karena IHSG) |
 | Trailing stop (**harian**) | jual saham yang tutup 12% di bawah puncak sejak entry; slot jadi kas sampai rebalance berikutnya |
 | Eksekusi | keputusan pada close hari *t*, transaksi pada close *t+1* (lag 1 hari) |
 
@@ -22,8 +22,8 @@ Hasil (universe `liquid_auto`, 2016–2026, lag 1 hari, sudah termasuk biaya):
 CAGR **58,96%** · Max DD **−44,02%** · Sharpe **1,62**.
 
 Universe `liquid_auto` dipilih dari likuiditas **hari ini**, sehingga ada bias hindsight.
-Uji dengan universe point-in-time (semua saham IDX yang likuid pada tanggal itu) —
-baris `momentum_pit` di hasil backtest — memberi 58,90% CAGR / −44,39% Max DD / Sharpe 1,60.
+Uji dengan universe point-in-time (semua saham IDX yang likuid pada tanggal itu) -
+baris `momentum_pit` di hasil backtest - memberi 58,90% CAGR / −44,39% Max DD / Sharpe 1,60.
 Parameter dipilih di area datar grid: di universe point-in-time tetangganya juga >50%
 (lookback 84–160 hari: 51–68%; stop 10–15%: 52–59%; near-high 75–85%: 57–59%; top 4: 50,75%),
 bukan titik terbaik tunggal. Split-sample PIT seimbang: 2016–2020 = 63,2%/tahun,
@@ -34,19 +34,19 @@ sensitif pada ambang turnover (Rp 5 M/hari → 33,5%); bias survivorship saham d
 tertangani. Drawdown −44% berarti nilai bisa separuh hilang dari puncak. Strategi tetap
 terkonsentrasi (3 saham); hasil ini bukan jaminan ke depan.
 
-> ⚠️ Alat edukasi, **bukan** rekomendasi investasi. Sistem live **tidak mengirim order** —
+> ⚠️ Alat edukasi, **bukan** rekomendasi investasi. Sistem live **tidak mengirim order** -
 > semua eksekusi manual di broker.
 
 ## Universe
 
 Tiga pilihan, diatur lewat env `UNIVERSE_SOURCE`:
 
-* **`liquid_auto` (default)** — **top-N saham paling likuid** IDX (berdasarkan rata-rata
+* **`liquid_auto` (default)** - **top-N saham paling likuid** IDX (berdasarkan rata-rata
   nilai transaksi 126 hari bursa terakhir), **dihitung ulang otomatis tiap bulan** dan
   disimpan di `data/universe-liquid.json`. Atur jumlahnya via `UNIVERSE_LIQUID_TOP`
   (default 100).
-* **`liquid`** — daftar **statis terkurasi** `config/universe.idx.txt`.
-* **`all`** — **seluruh saham tercatat IDX** (~840), auto-refresh bulanan dari TradingView.
+* **`liquid`** - daftar **statis terkurasi** `config/universe.idx.txt`.
+* **`all`** - **seluruh saham tercatat IDX** (~840), auto-refresh bulanan dari TradingView.
 
 Tiap bulan strategi hanya memilih saham likuid (turnover > Rp 20 M/hari). Saat `make data`,
 pool penuh IDX diunduh agar likuiditas bisa diperingkat; daftar likuid di-refresh otomatis.
@@ -152,13 +152,13 @@ ssh <user>@<IP_VPS>
 sudo sh /tmp/deploy-vps.sh        # pasang Docker, buat deploy key, clone repo
 ```
 
-1. Script mencetak **SSH public key** — tambahkan ke GitHub repo **Settings → Deploy keys** (read-only), lalu jalankan script lagi.
+1. Script mencetak **SSH public key** - tambahkan ke GitHub repo **Settings → Deploy keys** (read-only), lalu jalankan script lagi.
 2. Lengkapi `/opt/idx-quant-lab/.env.production` (token Telegram, `LIVE_CAPITAL` samakan dengan dashboard), jalankan script sekali lagi.
 3. Dashboard online di `https://idx.fauki.com` (setelah tunnel pada langkah berikutnya terpasang); scan otomatis Senin–Jumat 16:10 WIB.
 
 #### Akses domain via Cloudflare Tunnel (`idx.fauki.com`)
 
-1. Tambahkan domain ke Cloudflare, pastikan record DNS lama — terutama MX/TXT untuk email — ikut terbawa, lalu ganti nameserver di registrar ke Cloudflare dan tunggu status *Active*.
+1. Tambahkan domain ke Cloudflare, pastikan record DNS lama - terutama MX/TXT untuk email - ikut terbawa, lalu ganti nameserver di registrar ke Cloudflare dan tunggu status *Active*.
 2. Di Zero Trust → Networks → Tunnels, buat tunnel **Cloudflared** (nama mis. `idx-vps`) dan tambahkan *Public hostname*: subdomain `idx` pada domain kamu → service **HTTP** ke `app.internal:8765`.
 3. Salin token tunnel ke `.env.production` server sebagai `TUNNEL_TOKEN=...`, lalu jalankan (sekali saja):
    `docker-compose --env-file .env.production --profile tunnel up -d cloudflared`
@@ -188,7 +188,7 @@ yang dijalankan engine.
 
 1. Scan jalan tiap hari bursa ±16:10 WIB (`AUTO_SCAN_ENABLED=true`) atau tombol **Scan sekarang**.
 2. Buka pesan Telegram → baca **LANGKAH EKSEKUSI**. Bila "TIDAK ADA ORDER", selesai.
-3. Hari bursa berikutnya, sesi 1 (09:00 WIB): pasang **limit order** — JUAL dulu, baru BELI.
+3. Hari bursa berikutnya, sesi 1 (09:00 WIB): pasang **limit order** - JUAL dulu, baru BELI.
    Limit BELI = maksimal, limit JUAL = minimal (±2 tick dari close terakhir).
 4. Setelah terisi, isi **Posisi Saat Ini** di dashboard (lot & harga rata-rata sebenarnya) → Simpan.
    Tanpa ini, sinyal stop berikutnya tidak bisa dihitung untuk posisi Anda.

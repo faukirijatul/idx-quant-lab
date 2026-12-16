@@ -21,7 +21,7 @@ MIN_TURNOVER = 20_000_000_000.0
 TOP_N, LOOKBACK, TREND = 3, 126, None
 # Main (and only) strategy: top 3 by 126-day momentum within 15% of the 252-day high,
 # trailing stop 12%, NO IHSG trend filter (always in market). Found by grid search and
-# validated on the point-in-time universe + neighbouring-parameter plateau — see README.
+# validated on the point-in-time universe + neighbouring-parameter plateau - see README.
 # CAGR≈59% (2016–2026) with MaxDD≈−44%: drawdown is knowingly large.
 
 

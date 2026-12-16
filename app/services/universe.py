@@ -2,12 +2,12 @@
 
 Selected by ``settings.universe_source`` (env ``UNIVERSE_SOURCE``):
 
-* ``liquid_auto`` (default) — the **top-N most liquid** IDX stocks by trailing
+* ``liquid_auto`` (default) - the **top-N most liquid** IDX stocks by trailing
   turnover, recomputed automatically (monthly) from the cached market data and
   stored in ``data/universe-liquid.json``.
-* ``liquid`` — the static curated list in ``config/universe.idx.txt`` (reproduces
+* ``liquid`` - the static curated list in ``config/universe.idx.txt`` (reproduces
   the original headline result).
-* ``all`` — every listed IDX stock (~840), auto-refreshed monthly from the
+* ``all`` - every listed IDX stock (~840), auto-refreshed monthly from the
   TradingView screener (``data/universe.json``).
 """
 from __future__ import annotations
@@ -171,7 +171,7 @@ def build_liquid(top_n: int = LIQUID_TOP_DEFAULT, window: int = LIQUID_WINDOW_DE
     """Select the top-N most liquid IDX stocks by trailing turnover and cache them."""
     turn = _avg_turnover(window)
     if not turn:
-        raise RuntimeError("data turnover kosong — jalankan `make data` dulu")
+        raise RuntimeError("data turnover kosong - jalankan `make data` dulu")
     ranked = sorted(turn, key=turn.get, reverse=True)[:top_n]
     codes = sorted(ranked)
     meta = _write_json(paths.LIQUID_UNIVERSE_JSON, {

@@ -118,23 +118,23 @@ _MODE_LABEL = {
 
 
 def format_signal(state: dict) -> list:
-    """Telegram messages (HTML) for a live signal scan — clean, scannable, actionable.
+    """Telegram messages (HTML) for a live signal scan - clean, scannable, actionable.
 
     Only sends what matters for execution. Rules / cheat-sheet stays on dashboard.
     """
     if "instructions" not in state or "rules" not in state:
-        raise RuntimeError("State lama tanpa instruksi — jalankan scan ulang dulu.")
+        raise RuntimeError("State lama tanpa instruksi - jalankan scan ulang dulu.")
     b, cfg = state["benchmark"], state["config"]
     invested = state["status"] == "INVESTED"
     above = b["level"] > b["sma200"]
     source = state.get("source") or "Dashboard"
-    mode_label = _MODE_LABEL.get(state.get("mode", ""), state.get("mode") or "—")
+    mode_label = _MODE_LABEL.get(state.get("mode", ""), state.get("mode") or "-")
     p = []  # output paragraphs (joined with \n\n later)
 
     # ── HEADER ──────────────────────────────────────────────────
     p.append(
         "━━━━━━━━━━━━━━━━━━━━\n"
-        "📊 <b>IDX QUANT LAB</b> — SINYAL LIVE\n"
+        "📊 <b>IDX QUANT LAB</b> - SINYAL LIVE\n"
         f"<b>{label_date(datetime.fromisoformat(str(state['as_of'])[:10]).date())}</b> · data penutupan {fmt_date(state['as_of'])}\n"
         f"Sumber: {_e(source)} · {_e(mode_label)} · Modal {_rp(state['capital'])}"
     )
@@ -153,10 +153,10 @@ def format_signal(state: dict) -> list:
         lines = ["<b>STATUS: 🔴 CASH</b>"]
         if cfg.get("trend_filter"):
             lines.append(f"{_e(b['name'])} {_rp(b['level'])} · SMA{cfg['trend_filter']} {_rp(b['sma200'])}")
-            lines.append("<i>IHSG di bawah SMA — tetap kas, jangan beli apa pun sampai IHSG naik lagi.</i>")
+            lines.append("<i>IHSG di bawah SMA - tetap kas, jangan beli apa pun sampai IHSG naik lagi.</i>")
         else:
             lines.append(f"{_e(b['name'])} {_rp(b['level'])}")
-            lines.append("<i>Tidak ada target yang layak — tetap kas sampai rebalance berikutnya.</i>")
+            lines.append("<i>Tidak ada target yang layak - tetap kas sampai rebalance berikutnya.</i>")
         p.append("\n".join(lines))
 
     # ── HEADLINE ────────────────────────────────────────────────
@@ -171,14 +171,14 @@ def format_signal(state: dict) -> list:
         if buys:
             lines = [f"<b>🟢 BELI ({len(buys)})</b>"]
             for t in buys:
-                lines.append(f"• <b>{_e(t['ticker'])}</b> — {t['lots']} lot @ {_rp(t['price'])}"
+                lines.append(f"• <b>{_e(t['ticker'])}</b> - {t['lots']} lot @ {_rp(t['price'])}"
                              f" <i>({_e(t['reason'])})</i>")
             p.append("\n".join(lines))
 
         if sells:
             lines = [f"<b>🔴 JUAL ({len(sells)})</b>"]
             for t in sells:
-                lines.append(f"• <b>{_e(t['ticker'])}</b> — {t['lots']} lot @ {_rp(t['price'])}"
+                lines.append(f"• <b>{_e(t['ticker'])}</b> - {t['lots']} lot @ {_rp(t['price'])}"
                              f" <i>({_e(t['reason'])})</i>")
             p.append("\n".join(lines))
 
@@ -191,14 +191,14 @@ def format_signal(state: dict) -> list:
             hit_names = ", ".join(_e(h["ticker"]) for h in stop_hit)
             p.append(f"<b>⚠️ KENA TRAILING STOP</b>\n"
                      f"Saham yang harus dijual besok: <b>{hit_names}</b>\n"
-                     "<i>Jangan beli pengganti slot tsb — slot menjadi kas sampai rebalance berikutnya.</i>")
+                     "<i>Jangan beli pengganti slot tsb - slot menjadi kas sampai rebalance berikutnya.</i>")
 
     # ── TARGET PORTOFOLIO ───────────────────────────────────────
     if state.get("target"):
-        lines = [f"<b>Target portofolio</b> — modal {_rp(state['capital'])}"]
+        lines = [f"<b>Target portofolio</b> - modal {_rp(state['capital'])}"]
         for t in state["target"]:
             name = f" ({_e(t['name'])})" if t.get("name") else ""
-            lines.append(f"• <b>{_e(t['ticker'])}</b>{name} — {_fmtN(t['weight_pct'])}% · "
+            lines.append(f"• <b>{_e(t['ticker'])}</b>{name} - {_fmtN(t['weight_pct'])}% · "
                          f"{t['lots']} lot @ {_rp(t['price'])} · <i>stop {_rp(t['stop_price'])}</i>")
         p.append("\n".join(lines))
     else:
@@ -211,7 +211,7 @@ def format_signal(state: dict) -> list:
         f"Biaya: beli {_fmtN(cfg['fee_buy_pct'])}% · jual {_fmtN(cfg['fee_sell_pct'])}% "
         "(sudah termasuk estimasi lot)\n"
         f"Detail: <a href=\"{DASHBOARD_URL}\">{DASHBOARD_URL.replace('https://', '')}</a> (tab Live)\n"
-        "<i>Sistem tidak mengirim order — eksekusi manual di sekuritas kamu.</i>"
+        "<i>Sistem tidak mengirim order - eksekusi manual di sekuritas kamu.</i>"
     )
 
     return _split("\n\n".join(p))

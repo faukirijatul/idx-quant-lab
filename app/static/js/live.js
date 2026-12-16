@@ -35,9 +35,9 @@ function renderTicket(s) {
 function renderTarget(s) {
   const el = document.getElementById('targetTable');
   document.getElementById('targetSub').textContent = s.rebalance_day
-    ? `Dipilih hari ini (${fmtDate(s.reference_date)}) — eksekusi ${fmtDate(s.exec_date)}`
+    ? `Dipilih hari ini (${fmtDate(s.reference_date)}) - eksekusi ${fmtDate(s.exec_date)}`
     : `Dipilih pada rebalance ${fmtDate(s.reference_date)}; berlaku sampai rebalance berikutnya (${fmtDate(s.next_rebalance)})`;
-  if (!s.target.length) { el.innerHTML = EMPTY('100% kas — tidak ada posisi'); return; }
+  if (!s.target.length) { el.innerHTML = EMPTY('100% kas - tidak ada posisi'); return; }
   el.innerHTML = '<thead><tr><th class="l">Saham</th><th>Momentum</th><th>Bobot</th><th>Harga</th><th>Lot</th><th>Nilai</th><th>Stop</th></tr></thead><tbody>' +
     s.target.map((t) => `<tr><td class="l"><span class="font-bold text-ink">${t.ticker}</span><span class="block text-[11px] text-faint">${t.name}</span></td><td class="${t.momentum_pct >= 0 ? 'text-pos' : 'text-neg'}">${fmtPct(t.momentum_pct, 1)}</td><td>${t.weight_pct}%</td><td>${rp(t.price)}</td><td>${t.lots}</td><td>${rp(t.value)}</td><td class="text-neg font-semibold">${rp(t.stop_price)}</td></tr>`).join('') + '</tbody>';
 }
@@ -46,7 +46,7 @@ function renderToday(s) {
   document.getElementById('phaseTag').textContent = s.rebalance_day ? 'HARI REBALANCE' : 'CEK HARIAN';
   document.getElementById('phaseText').textContent = s.phase_text || '';
   const h = document.getElementById('headline');
-  h.textContent = s.headline || '—';
+  h.textContent = s.headline || '-';
   h.className = 'text-xl font-bold mb-3 ' + (s.ticket.length ? 'text-brand-dark' : 'text-muted');
   document.getElementById('instrList').innerHTML = (s.instructions || []).map((t, i) => {
     const sell = t.startsWith('JUAL'), buy = t.startsWith('BELI');
@@ -104,7 +104,7 @@ function renderHoldEdit(rows) {
       const val = (h.lots || 0) * 100 * price;
       const cost = (h.lots || 0) * 100 * (h.avg_cost || 0);
       const pnl = val - cost;
-      const stop = r.stop_price ? `<span class="${r.stop_hit ? 'text-neg font-bold' : 'text-faint'}">${rp(r.stop_price)}</span>${r.stop_hit ? '<span class="block text-[11px] text-neg">KENA — jual besok</span>' : ''}` : '<span class="text-faint">—</span>';
+      const stop = r.stop_price ? `<span class="${r.stop_hit ? 'text-neg font-bold' : 'text-faint'}">${rp(r.stop_price)}</span>${r.stop_hit ? '<span class="block text-[11px] text-neg">KENA - jual besok</span>' : ''}` : '<span class="text-faint">-</span>';
       return `<tr>
         <td class="l">${MINI(i, 'ticker', h.ticker, true)}</td>
         <td>${MINI(i, 'lots', h.lots)}</td>
@@ -137,7 +137,7 @@ function renderHoldEdit(rows) {
 
 function renderCand(s) {
   document.getElementById('candSub').textContent =
-    `Momentum ${Math.round(s.config.lookback / 21)} bln (lewati ${s.config.skip_days} hari), dekat puncak ≥ ${fmtN(s.config.near_high_pct)}%. Info saja — target bulan ini dipilih pada ${fmtDate(s.reference_date)}.`;
+    `Momentum ${Math.round(s.config.lookback / 21)} bln (lewati ${s.config.skip_days} hari), dekat puncak ≥ ${fmtN(s.config.near_high_pct)}%. Info saja - target bulan ini dipilih pada ${fmtDate(s.reference_date)}.`;
   document.getElementById('candTable').innerHTML =
     '<thead><tr><th>#</th><th class="l">Saham</th><th>Momentum</th><th>Harga</th></tr></thead><tbody>' +
     s.candidates.map((c) => `<tr class="${c.selected ? 'sel' : ''}"><td class="c">${c.rank}</td><td class="l"><span class="font-bold text-ink">${c.ticker}</span><span class="block text-[11px] text-faint">${c.name}</span></td><td class="${c.mom_pct >= 0 ? 'text-pos' : 'text-neg'}">${fmtPct(c.mom_pct, 1)}</td><td>${rp(c.price)}</td></tr>`).join('') + '</tbody>';
@@ -147,7 +147,7 @@ function renderHist(hist) {
   const el = document.getElementById('histTable');
   if (!hist.length) { el.innerHTML = EMPTY('Belum ada riwayat'); return; }
   el.innerHTML = '<thead><tr><th class="l">Tanggal</th><th>Status</th><th>Benchmark</th><th class="l">Target</th><th class="l">Aksi</th></tr></thead><tbody>' +
-    hist.slice().reverse().map((h) => `<tr><td class="l">${fmtDate(h.as_of)}</td><td class="font-semibold ${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td>${num(h.benchmark_level)}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '—'}</td></tr>`).join('') + '</tbody>';
+    hist.slice().reverse().map((h) => `<tr><td class="l">${fmtDate(h.as_of)}</td><td class="font-semibold ${h.status === 'INVESTED' ? 'text-pos' : 'text-neg'}">${h.status}</td><td>${num(h.benchmark_level)}</td><td class="l">${h.target.join(', ') || 'KAS'}</td><td class="l text-faint">${h.ticket.map((t) => t.action + ' ' + t.ticker).join(', ') || '-'}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderLive(s) {
@@ -227,7 +227,7 @@ document.getElementById('saveHold').onclick = async () => {
     const hasData = x.ticker || +x.lots > 0 || +x.avg_cost > 0;
     if (!hasData) continue;  // completely blank row: ignored on purpose
     if (!x.ticker) { toast('Lengkapi kode saham pada baris ' + (i + 1) + ' dulu'); focusField(i, 'ticker'); return; }
-    if (seen.has(x.ticker)) { toast('Kode ' + x.ticker + ' dobel — hapus salah satu barisnya'); focusField(i, 'ticker'); return; }
+    if (seen.has(x.ticker)) { toast('Kode ' + x.ticker + ' dobel - hapus salah satu barisnya'); focusField(i, 'ticker'); return; }
     seen.add(x.ticker);
     if (!(+x.lots > 0)) { toast('Isi jumlah lot untuk ' + x.ticker + ' dulu'); focusField(i, 'lots'); return; }
     if (!(+x.avg_cost > 0)) { toast('Isi avg cost untuk ' + x.ticker + ' dulu'); focusField(i, 'avg_cost'); return; }

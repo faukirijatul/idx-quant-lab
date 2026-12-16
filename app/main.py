@@ -52,7 +52,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(
         title="IDX Quant Lab",
-        description="Momentum Rotasi IDX — backtest & live signal service.",
+        description="Momentum Rotasi IDX - backtest & live signal service.",
         version=__version__,
         lifespan=lifespan,
         docs_url="/api/docs",

@@ -1,6 +1,6 @@
 """The strategy engine: pure, deterministic portfolio maths.
 
-No I/O here — every function takes DataFrames in and returns Series/dicts out,
+No I/O here - every function takes DataFrames in and returns Series/dicts out,
 which makes the whole engine unit-testable.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ DEFAULT_INDEX = "IDX:JKSE"
 
 # Momentum defaults (chosen on a plateau of the parameter grid, see README).
 # Aggressive profile: top 3, within 15% of the 252-day high, no benchmark trend
-# filter (always in market) — CAGR≈59% PIT with MaxDD≈−44% over 2016–2026.
+# filter (always in market) - CAGR≈59% PIT with MaxDD≈−44% over 2016–2026.
 DEFAULT_SKIP = 5          # ignore the latest week when ranking momentum
 DEFAULT_NEAR_HIGH = 0.85  # only names within 15% of their 252-day high
 DEFAULT_STOP = 0.12       # trailing stop from the high since entry

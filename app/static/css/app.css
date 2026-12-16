@@ -20,7 +20,7 @@
 
 /* Sticky, scrollable tables. max-width + grid min-width:0 stop wide tables
    (min-w-[700px] etc.) from blowing the page layout wider than the viewport
-   on small screens — they must scroll inside their card instead. */
+   on small screens - they must scroll inside their card instead. */
 .tbl-scroll { overflow: auto; max-width: 100%; }
 .grid > * { min-width: 0; }
 body { overflow-x: clip; }
