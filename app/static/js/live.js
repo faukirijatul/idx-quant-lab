@@ -118,7 +118,14 @@ function renderHoldEdit(rows) {
     inp.onfocus = () => inp.select();  // typing replaces the old value wholesale
     inp.oninput = () => {
       if (inp.dataset.f === 'ticker') {
-        HOLD[+inp.dataset.i][inp.dataset.f] = inp.value.toUpperCase();
+        // Force uppercase in the FIELD itself (not just the model), letters only.
+        const cleaned = inp.value.toUpperCase().replace(/[^A-Z]/g, '');
+        if (inp.value !== cleaned) {
+          const pos = Math.min(inp.selectionStart || cleaned.length, cleaned.length);
+          inp.value = cleaned;
+          inp.setSelectionRange(pos, pos);
+        }
+        HOLD[+inp.dataset.i][inp.dataset.f] = inp.value;
       } else {
         inp.value = inp.value.replace(/[^0-9]/g, '');
         HOLD[+inp.dataset.i][inp.dataset.f] = inp.value === '' ? 0 : +inp.value;
