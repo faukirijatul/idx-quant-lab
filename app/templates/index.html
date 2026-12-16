@@ -251,7 +251,14 @@
         <input id="capIn" type="number" step="1000000" class="bg-surface border border-line rounded-lg text-sm px-2.5 py-2 w-32 outline-none text-right" />
       </label>
       <button id="saveCfg" class="btn-ghost">Simpan</button>
-      <button id="tgTest" class="btn-ghost">✈ Test Telegram</button>
+      <span class="flex items-center gap-2">
+        <select id="tgTestType" aria-label="Jenis pesan tes Telegram" class="bg-surface border border-line rounded-lg text-sm px-2.5 py-2 outline-none">
+          <option value="result" selected>Hasil sinyal</option>
+          <option value="start">Scan dimulai</option>
+          <option value="connection">Koneksi (ping)</option>
+        </select>
+        <button id="tgTest" class="btn-ghost">✈ Kirim tes</button>
+      </span>
       <span class="flex-1"></span>
       <span class="text-xs text-faint" id="scanTime"></span>
     </div>

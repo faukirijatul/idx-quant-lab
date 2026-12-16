@@ -38,3 +38,7 @@ class HoldingsUpdate(BaseModel):
 
 class TelegramMessage(BaseModel):
     text: Optional[str] = None
+
+
+class TelegramTestRequest(BaseModel):
+    type: str = "connection"  # connection | start | result

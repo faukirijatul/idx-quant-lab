@@ -153,8 +153,15 @@ document.getElementById('saveCfg').onclick = async () => {
 };
 
 document.getElementById('tgTest').onclick = async () => {
-  try { await api('/api/telegram/test', {}); toast('Pesan uji terkirim ke Telegram'); }
-  catch (e) { toast('Telegram: ' + e.message); }
+  const btn = document.getElementById('tgTest');
+  const kind = document.getElementById('tgTestType').value;
+  const labels = { result: 'hasil sinyal', start: 'scan dimulai', connection: 'koneksi' };
+  btn.disabled = true;
+  try {
+    await api('/api/telegram/test', { type: kind });
+    toast('Pesan tes ' + (labels[kind] || kind) + ' terkirim ke Telegram');
+  } catch (e) { toast('Telegram: ' + e.message); }
+  finally { btn.disabled = false; }
 };
 
 document.getElementById('addHold').onclick = () => { HOLD.push({ ticker: '', lots: 0, avg_cost: 0 }); renderHoldEdit(); };
