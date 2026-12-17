@@ -96,8 +96,15 @@ function renderHold(s) {
 function renderHoldEdit(rows) {
   const el = document.getElementById('holdTable');
   if (!HOLD.length) { el.innerHTML = EMPTY('Belum ada posisi tercatat'); return; }
-  const view = rows || (LSTATE && LSTATE.holdings) || [];
-  el.innerHTML = '<thead><tr><th class="l">Saham</th><th>Lot</th><th>Avg Cost</th><th>Harga</th><th>Nilai</th><th>P&L</th><th>Stop</th><th></th></tr></thead><tbody>' +
+    const view = rows || (LSTATE && LSTATE.holdings) || [];
+    let totalPnl = 0;
+    HOLD.forEach((h) => {
+      const r = view.find((x) => x.ticker === h.ticker) || {};
+      const price = (r.price ?? h.avg_cost) || 0;
+      const lots = h.lots || 0;
+      totalPnl += lots * 100 * price - lots * 100 * (h.avg_cost || 0);
+    });
+    el.innerHTML = '<thead><tr><th class="l">Saham</th><th>Lot</th><th>Avg Cost</th><th>Harga</th><th>Nilai</th><th>P&L</th><th>Stop</th><th></th></tr></thead><tbody>' +
     HOLD.map((h, i) => {
       const r = view.find((x) => x.ticker === h.ticker) || {};
       const price = r.price ?? h.avg_cost;
@@ -113,7 +120,7 @@ function renderHoldEdit(rows) {
         <td class="${pnl >= 0 ? 'text-pos' : 'text-neg'}">${pnl >= 0 ? '+' : ''}${rp(pnl)}<span class="block text-[11px] text-faint">${fmtPct(cost ? (val / cost - 1) * 100 : 0)}</span></td>
         <td>${stop}</td>
         <td><button class="text-neg text-[15px] px-1.5" data-rm="${i}">✕</button></td></tr>`;
-    }).join('') + '</tbody>';
+    }).join(`<tr class="total"><td class="l"></td><td class="l text-faint">Total</td><td></td><td></td><td></td><td class="text-[13px] font-semibold">${totalPnl >= 0 ? '+' : ''}${rp(totalPnl)}</td><td></td><td></td></tr>`) + '</tbody>';
   el.querySelectorAll('input.mini').forEach((inp) => {
     inp.onfocus = () => inp.select();  // typing replaces the old value wholesale
     inp.oninput = () => {

@@ -204,6 +204,20 @@ def format_signal(state: dict) -> list:
     else:
         p.append("<b>Target portofolio</b>\n<i>Tidak ada posisi saat ini.</i>")
 
+    # ── Posisi saat ini (total P&L) ──────────────────────────────
+    holdings = state.get("holdings", [])
+    if holdings:
+        total_val = round(sum(h.get("value", 0) for h in holdings), 0)
+        total_pnl = state.get("total_pnl", 0)
+        total_cost = total_val - total_pnl
+        pnl_pct = round((total_val / total_cost - 1) * 100, 2) if total_cost else 0
+        p.append(
+            f"<b>💰 Posisi saat ini</b>\n"
+            f"Total nilai: <b>{_rp(total_val)}</b>\n"
+            f"Total P&L: <b>{' +' if total_pnl >= 0 else ''}{_rp(total_pnl)}</b> "
+            f"({'+' if pnl_pct >= 0 else ''}{pnl_pct}%)"
+        )
+
     # ── FOOTER ──────────────────────────────────────────────────
     p.append(
         f"⏱ Rebalance berikutnya: <b>{fmt_date(state['next_rebalance'])}</b> "

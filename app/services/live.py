@@ -269,15 +269,20 @@ def scan(cfg: dict, offline: bool = False) -> dict:
     ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)
 
     hold_rows = []
+    total_val = 0.0
+    total_cost = 0.0
     for tk, h in holdings.items():
         price = prices.get(tk) or h.get("avg_cost", 0)
         lots = h.get("lots", 0)
         val, cost = lots * 100 * price, lots * 100 * h.get("avg_cost", 0)
+        total_val += val
+        total_cost += cost
         st = stops.get(tk, {})
         hold_rows.append({"ticker": tk, "lots": lots, "avg_cost": h.get("avg_cost", 0),
                           "price": price, "value": round(val, 0), "pnl": round(val - cost, 0),
                           "pnl_pct": round((val / cost - 1) * 100, 2) if cost else 0,
                           "stop_price": st.get("stop_price"), "stop_hit": tk in dead})
+    total_pnl = round(total_val - total_cost, 0)
 
     candidates = [{**c, "selected": c["ticker"] in chosen} for c in ex["candidates"]]
     nr = next_rebalance(as_of)
@@ -292,6 +297,7 @@ def scan(cfg: dict, offline: bool = False) -> dict:
         "status": "INVESTED" if in_market else "CASH",
         "rebalance_day": rebalance_day, "reference_date": ref_date.strftime("%Y-%m-%d"),
         "candidates": candidates, "target": target, "holdings": hold_rows,
+        "total_pnl": total_pnl,
         "ticket": ticket,
         "config": {k: cfg[k] for k in CONFIG_KEYS},
         "note": "Sistem tidak mengirim order. Eksekusi manual di broker.",
