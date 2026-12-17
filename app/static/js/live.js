@@ -120,7 +120,11 @@ function renderHoldEdit(rows) {
         <td class="${pnl >= 0 ? 'text-pos' : 'text-neg'}">${pnl >= 0 ? '+' : ''}${rp(pnl)}<span class="block text-[11px] text-faint">${fmtPct(cost ? (val / cost - 1) * 100 : 0)}</span></td>
         <td>${stop}</td>
         <td><button class="text-neg text-[15px] px-1.5" data-rm="${i}">✕</button></td></tr>`;
-    }).join(`<tr class="total"><td class="l"></td><td class="l text-faint">Total</td><td></td><td></td><td></td><td class="text-[13px] font-semibold">${totalPnl >= 0 ? '+' : ''}${rp(totalPnl)}</td><td></td><td></td></tr>`) + '</tbody>';
+    }).join('') + '</tbody>';
+    const totalEl = document.createElement('div');
+    totalEl.className = 'mt-2 text-sm font-semibold ' + (totalPnl > 0 ? 'text-pos' : totalPnl < 0 ? 'text-neg' : 'text-ink');
+    totalEl.innerHTML = (totalPnl > 0 ? '+' : '') + rp(totalPnl);
+    el.insertAdjacentHTML('afterend', totalEl.outerHTML);
   el.querySelectorAll('input.mini').forEach((inp) => {
     inp.onfocus = () => inp.select();  // typing replaces the old value wholesale
     inp.oninput = () => {
