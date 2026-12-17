@@ -32,7 +32,7 @@ tailwind.config = {
   },
 };
 </script>
-<link rel="stylesheet" href="/static/css/app.css?v=20261216">
+<link rel="stylesheet" href="/static/css/app.css?v={{ cache_bust('css/app.css') }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body class="bg-canvas text-body font-sans antialiased">
@@ -58,7 +58,7 @@ tailwind.config = {
 
 <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 max-w-[92vw] text-center bg-body text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity z-[99]"></div>
 
-<script src="/static/js/common.js?v=20261317"></script>
+<script src="/static/js/common.js?v={{ cache_bust('js/common.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
