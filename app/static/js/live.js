@@ -122,8 +122,9 @@ function renderHoldEdit(rows) {
         <td><button class="text-neg text-[15px] px-1.5" data-rm="${i}">✕</button></td></tr>`;
     }).join('') + '</tbody>';
     const totalEl = document.createElement('div');
-    totalEl.className = 'mt-2 text-sm font-semibold ' + (totalPnl > 0 ? 'text-pos' : totalPnl < 0 ? 'text-neg' : 'text-ink');
-    totalEl.innerHTML = (totalPnl > 0 ? '+' : '') + rp(totalPnl);
+    const cls = totalPnl > 0 ? 'text-pos bg-pos-soft border border-pos/20' : totalPnl < 0 ? 'text-neg bg-neg-soft border border-neg/20' : 'text-ink bg-canvas border border-line/70';
+    totalEl.className = 'mt-4 w-full text-right border-t border-line pt-4 ' + cls;
+    totalEl.innerHTML = '<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-semibold text-sm"><span class="opacity-70">Total P&L:</span> <span class="ml-1 whitespace-nowrap">' + (totalPnl > 0 ? '+' : '') + rp(totalPnl) + '</span></span>';
     el.insertAdjacentHTML('afterend', totalEl.outerHTML);
   el.querySelectorAll('input.mini').forEach((inp) => {
     inp.onfocus = () => inp.select();  // typing replaces the old value wholesale
