@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +20,16 @@ from app.services.notifier import TelegramNotifier
 from app.services.scheduler import build_scheduler
 
 log = get_logger("app")
+
+STATIC_DIR = paths.STATIC
+
+def cache_bust(filename: str) -> str:
+    """Return file mtime as cache-bust token, or '0' if missing."""
+    path = STATIC_DIR / filename
+    try:
+        return str(int(path.stat().st_mtime))
+    except Exception:
+        return "0"
 
 
 @asynccontextmanager
@@ -61,6 +73,7 @@ def create_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=str(paths.STATIC)), name="static")
     templates = Jinja2Templates(directory=str(paths.TEMPLATES))
+    templates.env.globals["cache_bust"] = cache_bust
     app.state.templates = templates
 
     app.include_router(health.router)
