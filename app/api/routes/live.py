@@ -6,7 +6,7 @@ import json
 import threading
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.requests import Request
 from fastapi.responses import StreamingResponse
 
@@ -35,44 +35,37 @@ def _scan(cfg: dict) -> dict:
         return live.scan(cfg, offline=False)
 
 
-def _fill_holdings(state: dict, config_repo: ConfigRepository,
-                   signal_repo: SignalRepository) -> dict:
+def _fill_holdings(state: dict, config_repo: ConfigRepository) -> dict:
+    """Inject holdings from the config repo into the state if missing.
+
+    Holdings are authoritative in the config repo (saved via /api/live/holdings).
+    The signal doc may be missing them after a fresh scan that has no holdings.
+    """
     if state.get("holdings"):
         return state
-    # Try signal repo first (previous scan may have preserved holdings)
-    prev = signal_repo.latest()
-    if prev and prev.get("holdings"):
-        state["holdings"] = prev["holdings"]
-        return state
-    # Try config repo (stored via /api/live/holdings)
     cfg = config_repo.get()
     if cfg and cfg.get("holdings"):
+        hmap = cfg["holdings"]
         state["holdings"] = [
             {"ticker": tk, "lots": v.get("lots", 0), "avg_cost": v.get("avg_cost", 0),
              "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0, "stop_price": None, "stop_hit": False}
-            for tk, v in cfg["holdings"].items() if v.get("lots", 0) > 0
+            for tk, v in hmap.items() if v.get("lots", 0) > 0
         ]
-        return state
-    # Reconstruct holdings from ticket SELL + target rows so the table is not empty
-    seen: dict[str, int] = {}
-    for t in state.get("ticket") or []:
-        tk = t.get("ticker", "")
-        if tk:
-            seen[tk] = seen.get(tk, 0) + t.get("lots", 0)
-    for t in state.get("target") or []:
-        tk = t.get("ticker", "")
-        if tk and tk not in seen:
-            seen[tk] = seen.get(tk, 0) + t.get("lots", 0)
-    if seen:
-        stop_map = {t["ticker"]: t.get("stop_price") for t in (state.get("target") or [])}
-        state["holdings"] = [
-            {"ticker": tk, "lots": lots, "avg_cost": 0,
-             "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0,
-             "stop_price": stop_map.get(tk), "stop_hit": False}
-            for tk, lots in seen.items()
-        ]
-        return state
     return state
+
+
+def _merge_holdings_from_signal(cfg: dict,
+                                signal_repo: SignalRepository) -> dict:
+    """Restore holdings from the previous signal into cfg before scanning."""
+    if cfg.get("holdings"):
+        return cfg
+    prev = signal_repo.latest()
+    if prev and prev.get("holdings"):
+        cfg["holdings"] = {
+            h["ticker"]: {"lots": h.get("lots", 0), "avg_cost": h.get("avg_cost", 0)}
+            for h in prev["holdings"]
+        }
+    return cfg
 
 
 @router.get("/state")
@@ -85,7 +78,7 @@ def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
         cfg = _merge_holdings_from_signal(cfg, signal_repo)
         state = _scan(cfg)
         signal_repo.save(state, live.history_entry(state))
-    state = _fill_holdings(state, config_repo, signal_repo)
+    state = _fill_holdings(state, config_repo)
     return state
 
 
@@ -127,17 +120,24 @@ def update_holdings(body: HoldingsUpdate,
 
 
 def _run_scan_in_background(scan_id: str, cfg: dict, offline: bool,
-                            signal_repo: SignalRepository, notifier: TelegramNotifier) -> None:
+                            signal_repo: SignalRepository, notifier: TelegramNotifier,
+                            config_repo: ConfigRepository) -> None:
     progress = get_progress_store()
     try:
         state = live.scan(cfg, offline=offline,
                           on_progress=lambda msg: progress.push(scan_id, msg))
         state["source"] = "Manual · tombol Scan dashboard"
-        # Preserve holdings from the previous signal so scan doesn't wipe them
+        # Preserve holdings from config repo if scan produced none
         if not state.get("holdings"):
-            prev = signal_repo.latest()
-            if prev and prev.get("holdings"):
-                state["holdings"] = prev["holdings"]
+            cfg2 = config_repo.get()
+            if cfg2 and cfg2.get("holdings"):
+                hmap = cfg2["holdings"]
+                state["holdings"] = [
+                    {"ticker": tk, "lots": v.get("lots", 0), "avg_cost": v.get("avg_cost", 0),
+                     "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0,
+                     "stop_price": None, "stop_hit": False}
+                    for tk, v in hmap.items() if v.get("lots", 0) > 0
+                ]
         signal_repo.save(state, live.history_entry(state))
         if notifier.enabled:
             try:
@@ -152,17 +152,23 @@ def _run_scan_in_background(scan_id: str, cfg: dict, offline: bool,
         progress.finish(scan_id)
 
 
-def _merge_holdings_from_signal(cfg: dict,
-                                signal_repo: SignalRepository) -> dict:
-    if cfg.get("holdings"):
-        return cfg
-    prev = signal_repo.latest()
-    if prev and prev.get("holdings"):
-        cfg["holdings"] = {
-            h["ticker"]: {"lots": h.get("lots", 0), "avg_cost": h.get("avg_cost", 0)}
-            for h in prev["holdings"]
-        }
-    return cfg
+@router.post("/holdings/restore")
+def restore_holdings(body: dict,
+                     config_repo: ConfigRepository = Depends(deps.get_config_repo),
+                     signal_repo: SignalRepository = Depends(deps.get_signal_repo),
+                     settings: Settings = Depends(deps.get_settings)) -> dict:
+    """One-shot restore: accepts {holdings: [...]} array to re-populate config."""
+    items = body.get("holdings", [])
+    hmap = {}
+    for h in items:
+        tk = h.get("ticker", "").strip().upper()
+        if tk:
+            hmap[tk] = {"lots": h.get("lots", 0), "avg_cost": h.get("avg_cost", 0)}
+    cfg = _config(config_repo, settings)
+    cfg["holdings"] = hmap
+    config_repo.save(cfg)
+    log.info("restored %d holdings from manual data", len(hmap))
+    return {"restored": len(hmap), "holdings": hmap}
 
 
 @router.post("/scan")
@@ -184,7 +190,7 @@ def run_scan(body: ScanRequest,
             log.warning("start notification failed: %s", exc)
 
     thread = threading.Thread(target=_run_scan_in_background,
-                              args=(scan_id, cfg, body.offline, signal_repo, notifier),
+                              args=(scan_id, cfg, body.offline, signal_repo, notifier, config_repo),
                               daemon=True)
     thread.start()
 
