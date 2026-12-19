@@ -40,11 +40,11 @@ def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
               signal_repo: SignalRepository = Depends(deps.get_signal_repo),
               settings: Settings = Depends(deps.get_settings)) -> dict:
     state = signal_repo.latest()
-    if state and "instructions" in state:
-        return state
-    cfg = _config(config_repo, settings)
-    state = _scan(cfg)
-    signal_repo.save(state, live.history_entry(state))
+    if not state or "instructions" not in state:
+        cfg = _config(config_repo, settings)
+        cfg = _merge_holdings_from_signal(cfg, signal_repo)
+        state = _scan(cfg)
+        signal_repo.save(state, live.history_entry(state))
     return state
 
 
@@ -106,6 +106,19 @@ def _run_scan_in_background(scan_id: str, cfg: dict, offline: bool,
         progress.finish(scan_id)
 
 
+def _merge_holdings_from_signal(cfg: dict,
+                                signal_repo: SignalRepository) -> dict:
+    if cfg.get("holdings"):
+        return cfg
+    prev = signal_repo.latest()
+    if prev and prev.get("holdings"):
+        cfg["holdings"] = {
+            h["ticker"]: {"lots": h.get("lots", 0), "avg_cost": h.get("avg_cost", 0)}
+            for h in prev["holdings"]
+        }
+    return cfg
+
+
 @router.post("/scan")
 def run_scan(body: ScanRequest,
              config_repo: ConfigRepository = Depends(deps.get_config_repo),
@@ -113,6 +126,7 @@ def run_scan(body: ScanRequest,
              notifier: TelegramNotifier = Depends(deps.get_notifier),
              settings: Settings = Depends(deps.get_settings)) -> dict:
     cfg = _config(config_repo, settings)
+    cfg = _merge_holdings_from_signal(cfg, signal_repo)
     scan_id = uuid.uuid4().hex[:12]
     progress = get_progress_store()
     progress.create(scan_id)
