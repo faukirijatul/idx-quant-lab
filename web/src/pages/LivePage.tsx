@@ -196,15 +196,6 @@ export default function LivePage() {
               )}
             </button>
             <label className="flex items-center gap-2 text-sm text-muted">
-              Mode
-              <RadixSelect
-                disabled
-                placeholder="Pilih mode"
-                options={[{ value: 'idx', label: 'IHSG (Semua Saham IDX)' }]}
-                onChange={() => {}}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm text-muted">
               Modal (Rp)
               <input
                 type="number"
@@ -218,7 +209,7 @@ export default function LivePage() {
               Simpan
             </button>
             <label className="flex items-center gap-2 text-sm text-muted">
-              Jenis pesan tes Telegram
+              Jenis pesan
               <RadixSelect
                 value={tgTestType}
                 onChange={setTgTestType}
