@@ -1,8 +1,8 @@
 FROM node:20-alpine AS frontend
 
-WORKDIR /app
+WORKDIR /app/web
 
-COPY web/ /app/web/
+COPY web/ .
 
 RUN npm ci && npm run build
 
