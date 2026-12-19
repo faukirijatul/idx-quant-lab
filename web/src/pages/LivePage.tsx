@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import RadixSelect from '@/components/ui/Select'
 /* eslint-disable react-hooks/set-state-in-effect -- seeding editable form fields from query data on load is intentional */
-import { useLiveState, useLiveHistory, useConfig, useHoldings } from '@/hooks/useLive'
+import { useLiveState, useLiveHistory, useConfig, useHoldings, useTelegramTest } from '@/hooks/useLive'
 import { useToast } from '@/lib/toast'
 import { rp, fmtPct, fmtDate, fmtN, num } from '@/utils/formatters'
 import { RuleList, SituationsTable } from '@/components/Rules'
@@ -28,6 +28,7 @@ export default function LivePage() {
   const [scanLoading, setScanLoading] = useState(false)
 
   const { data: historyData } = useLiveHistory()
+  const { test: testTelegram } = useTelegramTest()
   const s = state as LiveState | undefined
 
   const handleScan = useCallback(async () => {
@@ -228,7 +229,7 @@ export default function LivePage() {
                 ]}
               />
             </label>
-            <button className="btn-ghost">✈ Kirim tes</button>
+            <button className="btn-ghost" onClick={() => testTelegram({ type: tgTestType }).then(() => show('Pesan tes ' + tgTestType + ' terkirim')).catch((e: any) => show('Gagal: ' + e.message, 'error'))}>✈ Kirim tes</button>
           </div>
           {scanLoading || scanId ? (
             <div className="mt-3">
