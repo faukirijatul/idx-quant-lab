@@ -39,6 +39,12 @@ def _fill_holdings(state: dict, config_repo: ConfigRepository,
                    signal_repo: SignalRepository) -> dict:
     if state.get("holdings"):
         return state
+    # Try signal repo first (previous scan may have preserved holdings)
+    prev = signal_repo.latest()
+    if prev and prev.get("holdings"):
+        state["holdings"] = prev["holdings"]
+        return state
+    # Try config repo (stored via /api/live/holdings)
     cfg = config_repo.get()
     if cfg and cfg.get("holdings"):
         state["holdings"] = [
@@ -46,6 +52,26 @@ def _fill_holdings(state: dict, config_repo: ConfigRepository,
              "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0, "stop_price": None, "stop_hit": False}
             for tk, v in cfg["holdings"].items() if v.get("lots", 0) > 0
         ]
+        return state
+    # Reconstruct holdings from ticket SELL + target rows so the table is not empty
+    seen: dict[str, int] = {}
+    for t in state.get("ticket") or []:
+        tk = t.get("ticker", "")
+        if tk:
+            seen[tk] = seen.get(tk, 0) + t.get("lots", 0)
+    for t in state.get("target") or []:
+        tk = t.get("ticker", "")
+        if tk and tk not in seen:
+            seen[tk] = seen.get(tk, 0) + t.get("lots", 0)
+    if seen:
+        stop_map = {t["ticker"]: t.get("stop_price") for t in (state.get("target") or [])}
+        state["holdings"] = [
+            {"ticker": tk, "lots": lots, "avg_cost": 0,
+             "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0,
+             "stop_price": stop_map.get(tk), "stop_hit": False}
+            for tk, lots in seen.items()
+        ]
+        return state
     return state
 
 
@@ -107,6 +133,11 @@ def _run_scan_in_background(scan_id: str, cfg: dict, offline: bool,
         state = live.scan(cfg, offline=offline,
                           on_progress=lambda msg: progress.push(scan_id, msg))
         state["source"] = "Manual · tombol Scan dashboard"
+        # Preserve holdings from the previous signal so scan doesn't wipe them
+        if not state.get("holdings"):
+            prev = signal_repo.latest()
+            if prev and prev.get("holdings"):
+                state["holdings"] = prev["holdings"]
         signal_repo.save(state, live.history_entry(state))
         if notifier.enabled:
             try:
