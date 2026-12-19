@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import RadixSelect from '@/components/ui/Select'
 /* eslint-disable react-hooks/set-state-in-effect -- seeding editable form fields from query data on load is intentional */
-import { useLiveState, useConfig, useHoldings } from '@/hooks/useLive'
+import { useLiveState, useLiveHistory, useConfig, useHoldings } from '@/hooks/useLive'
 import { useToast } from '@/lib/toast'
 import { rp, fmtPct, fmtDate, fmtN, num } from '@/utils/formatters'
 import { RuleList, SituationsTable } from '@/components/Rules'
@@ -27,6 +27,7 @@ export default function LivePage() {
   const [scanId, setScanId] = useState<string | null>(null)
   const [scanLoading, setScanLoading] = useState(false)
 
+  const { data: historyData } = useLiveHistory()
   const s = state as LiveState | undefined
 
   const handleScan = useCallback(async () => {
@@ -609,7 +610,52 @@ export default function LivePage() {
             <h3 className="mb-1 text-lg font-semibold text-ink">Riwayat Sinyal</h3>
             <p className="mb-4 text-sm text-muted">Log setiap scan (audit)</p>
             <div className="tbl-scroll">
-              <table className="dtable min-w-[760px]" id="histTable" />
+              <table className="dtable min-w-[760px]" id="histTable">
+                <thead>
+                  <tr>
+                    <th className="l">Tanggal</th>
+                    <th className="l">Mode</th>
+                    <th>Status</th>
+                    <th>IHSG</th>
+                    <th className="l">Target</th>
+                    <th className="l">Ticket</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!historyData || historyData.length === 0 ? (
+                    <tr>
+                      <td className="center text-faint" colSpan={99}>Belum ada riwayat scan</td>
+                    </tr>
+                  ) : (
+                    [...historyData].reverse().map((h: any, i: number) => (
+                      <tr key={i}>
+                        <td className="l whitespace-nowrap">{h.as_of}</td>
+                        <td className="l">{h.mode}</td>
+                        <td>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            h.status === 'INVESTED'
+                              ? 'bg-pos-soft text-pos'
+                              : 'bg-neg-soft text-neg'
+                          }`}>
+                            {h.status === 'INVESTED' ? '● INVESTED' : '● CASH'}
+                          </span>
+                        </td>
+                        <td className="font-mono">{fmtN(h.benchmark_level)}</td>
+                        <td className="l">{(h.target || []).join(', ')}</td>
+                        <td className="l">
+                          {(h.ticket || []).map((t: any, j: number) => (
+                            <span key={j} className={t.action === 'BUY' ? 'text-pos' : 'text-neg'}>
+                              {j > 0 && ', '}
+                              {t.action === 'BUY' ? 'B' : 'J'}
+                              {t.ticker}×{t.lots}
+                            </span>
+                          ))}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </footer>

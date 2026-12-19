@@ -35,6 +35,20 @@ def _scan(cfg: dict) -> dict:
         return live.scan(cfg, offline=False)
 
 
+def _fill_holdings(state: dict, config_repo: ConfigRepository,
+                   signal_repo: SignalRepository) -> dict:
+    if state.get("holdings"):
+        return state
+    cfg = config_repo.get()
+    if cfg and cfg.get("holdings"):
+        state["holdings"] = [
+            {"ticker": tk, "lots": v.get("lots", 0), "avg_cost": v.get("avg_cost", 0),
+             "price": 0, "value": 0, "pnl": 0, "pnl_pct": 0, "stop_price": None, "stop_hit": False}
+            for tk, v in cfg["holdings"].items() if v.get("lots", 0) > 0
+        ]
+    return state
+
+
 @router.get("/state")
 def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
               signal_repo: SignalRepository = Depends(deps.get_signal_repo),
@@ -45,6 +59,7 @@ def get_state(config_repo: ConfigRepository = Depends(deps.get_config_repo),
         cfg = _merge_holdings_from_signal(cfg, signal_repo)
         state = _scan(cfg)
         signal_repo.save(state, live.history_entry(state))
+    state = _fill_holdings(state, config_repo, signal_repo)
     return state
 
 
