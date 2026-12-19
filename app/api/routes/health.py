@@ -26,4 +26,5 @@ def health(settings: Settings = Depends(deps.get_settings), store=Depends(deps.g
         "storage": {"backend": store.backend, "reachable": store_ok},
         "telegram": {"enabled": settings.telegram_enabled},
         "mongo": {"configured": settings.mongo_enabled},
+        "backtest_enabled": settings.backtest_enabled,
     }

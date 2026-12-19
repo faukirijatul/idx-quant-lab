@@ -2,7 +2,7 @@
 
 Backtest **dan** dashboard live (semi-manual) untuk strategi **Momentum Rotasi** pada
 **seluruh saham Bursa Efek Indonesia (IDX/BEI)**, dibungkus sebagai aplikasi **FastAPI**
-dengan persistensi **MongoDB** dan notifikasi sinyal ke **Telegram**.
+dengan persistensi **MongoDB** (atau file store lokal) dan notifikasi sinyal ke **Telegram**.
 
 Setiap bulan pilih **3 saham likuid IDX** dengan momentum 6 bulan terbaik yang masih dekat
 puncak harganya (≥85% dari puncak 252 hari), **tanpa filter IHSG** (selalu di pasar), dan
@@ -39,12 +39,11 @@ terkonsentrasi (3 saham); hasil ini bukan jaminan ke depan.
 
 ## Universe
 
-Tiga pilihan, diatur lewat env `UNIVERSE_SOURCE`:
+Tiga pilihan, diatur lewat env `UNIVERSE_SOURCE` (default `liquid_auto`):
 
-* **`liquid_auto` (default)** - **top-N saham paling likuid** IDX (berdasarkan rata-rata
-  nilai transaksi 126 hari bursa terakhir), **dihitung ulang otomatis tiap bulan** dan
-  disimpan di `data/universe-liquid.json`. Atur jumlahnya via `UNIVERSE_LIQUID_TOP`
-  (default 100).
+* **`liquid_auto`** - **top-N saham paling likuid** IDX (berdasarkan rata-rata nilai transaksi
+  126 hari bursa terakhir), **dihitung ulang otomatis tiap bulan** dan disimpan di
+  `data/universe-liquid.json`. Atur jumlahnya via `UNIVERSE_LIQUID_TOP` (default 100).
 * **`liquid`** - daftar **statis terkurasi** `config/universe.idx.txt`.
 * **`all`** - **seluruh saham tercatat IDX** (~840), auto-refresh bulanan dari TradingView.
 
@@ -56,15 +55,21 @@ pool penuh IDX diunduh agar likuiditas bisa diperingkat; daftar likuid di-refres
 ```
 idx-stocks/
 ├── app/                          # paket aplikasi FastAPI
-│   ├── main.py                   # app factory + lifespan (wiring store, repo, notifier)
+│   ├── main.py                   # app factory + lifespan (store, repo, notifier) + SPA routing
 │   ├── core/                     # config (.env), paths, logging
 │   ├── api/                      # deps + routes (health, backtest, live, telegram)
 │   ├── services/                 # market · metrics · strategy · backtest · live
 │   │                             # universe (auto-update) · notifier · scheduler
 │   ├── db/                       # client (Mongo + fallback file) · repositories
-│   ├── models/schemas.py
-│   ├── templates/ static/        # UI Tailwind (tanpa gradient)
-├── scripts/                      # fetch_data · dividends · backtest · scan · deploy-vps · upload_backtest
+│   └── models/schemas.py
+├── web/                          # frontend React + Vite + TypeScript (di-build ke web/dist)
+│   ├── src/pages/                # BacktestPage, LivePage
+│   ├── src/components/           # Navbar, Rules, Tabs, charts, tables, ui
+│   ├── src/hooks/                # useBacktest, useLive
+│   ├── src/lib/                  # api client, query client, toast
+│   └── dist/                     # build output yang disajikan oleh FastAPI
+├── scripts/                      # fetch_data · fetch_dividends · run_backtest · scan ·
+│                                # scan_job · upload_backtest · deploy-vps · install_scheduler
 ├── .github/workflows/            # deploy (CD ke VPS) · daily-scan (manual)
 ├── Dockerfile · docker-compose.yml
 ├── config/ data/ state/
@@ -72,26 +77,32 @@ idx-stocks/
 └── Makefile
 ```
 
+**Alur:** `scripts/` → `services/` → `db/` → `api/routes` → `web/src` (SPA).
+Lapisan `services` tidak tahu HTTP; `routes` tidak berisi logika bisnis.
+Frontend berjalan sebagai SPA di `/` (`/backtest`, `/live`) dan FastAPI menyajikan
+`web/dist/index.html` dengan SPA fallback untuk deep link.
+
 ## Tech stack
 
 | Lapisan | Teknologi |
 | --- | --- |
 | Backend | Python 3.11, FastAPI + Uvicorn (1 worker), Pydantic Settings, APScheduler (cron Sen–Jum 16:10 WIB) |
-| Frontend | Jinja2 + Tailwind CSS, Chart.js, vanilla JavaScript |
+| Frontend | React 19 + TypeScript, Vite 8, Tailwind CSS v4, Chart.js, TanStack Query, React Router, Radix UI |
 | Penyimpanan | MongoDB Atlas (utama, via PyMongo) dengan fallback file-store lokal di `state/store/` |
 | Data pasar | yfinance (harga & volume online), TradingView (refresh universe & nama emiten), cache CSV lokal untuk backtest |
 | Notifikasi | Telegram Bot API (notifikasi mulai scan + hasil sinyal, via httpx) |
 | Deployment | Docker + Docker Compose di **AWS EC2** (Amazon Linux 2023); CD via GitHub Actions (push `main` → SSH deploy + health check) |
 | Domain & akses | DNS di Cloudflare, **Cloudflare Tunnel** (`cloudflared`) untuk `idx.fauki.com`, login Cloudflare Zero Trust Access |
 
-**Alur data:** `scripts/` → `services/` → `db/` → `api/routes` → `templates/static`.
-Lapisan `services` tidak tahu HTTP; `routes` tidak berisi logika bisnis.
+**Alur data:** `scripts/` → `services/` → `db/` → `api/routes` → SPA (`web/src`).
+FastAPI juga menyajikan aset statis dari `web/dist` (mounted `/assets` + SPA fallback `/`).
 
 ## Setup
 
 ```bash
 make venv                # buat .venv + install dependencies
 cp .env.example .env     # isi MONGODB_URI, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID
+make web                 # install npm deps + build frontend (web/dist)
 ```
 
 ```ini
@@ -99,38 +110,47 @@ MONGODB_URI=mongodb+srv://...
 MONGODB_DB=idx-quant-lab
 TELEGRAM_BOT_TOKEN=123456:ABC...
 TELEGRAM_CHANNEL_ID=-100...
-AUTO_SCAN_ENABLED=true    # scan otomatis Sen–Jum 16:10 WIB (di server dikunci true via compose)
+BACKTEST_ENABLED=true         # false => tab Backtest disembunyikan & /api/backtest/run 403
+AUTO_SCAN_ENABLED=false       # true => scan otomatis Sen–Jum 16:10 WIB
 ```
 
 * **MongoDB kosong** → aplikasi memakai *file store* di `state/store/` (tetap jalan offline).
 * **Telegram kosong** → notifikasi dinonaktifkan dengan rapi.
+* Frontend harus sudah di-build (`make web` / `npm run build`); tanpa `web/dist` SPA tidak tersedia.
 
 ## Penggunaan
 
 ```bash
 make data          # 1. unduh universe + harga + dividen (butuh internet)
 make backtest      # 2. backtest -> data/results.json
-make serve         # 3. dashboard di http://localhost:8765
+make serve         # 3. dashboard FastAPI + SPA di http://localhost:8765
 make scan          # 4. scan live + kirim sinyal ke Telegram
 make scan-offline  #    scan memakai data cache (tanpa internet)
+
+make web           # build frontend ke web/dist (setelah mengubah kode React)
+make dev           # Vite dev server :5173, proxy /api -> :8765
 ```
 
 Refresh paksa universe: `python scripts/fetch_data.py --refresh`.
+Backtest hasil lokalis dapat diunggah ke store (untuk tampil di server) dengan
+`python scripts/upload_backtest.py`.
 Dokumentasi API: <http://localhost:8765/api/docs>
 
 ### Endpoint utama
 
 | Method | Path | Fungsi |
 | --- | --- | --- |
-| GET | `/api/health` | status app, backend storage, telegram |
+| GET | `/api/health` | status app, storage, telegram, `backtest_enabled` |
 | GET | `/api/backtest` | hasil backtest (tab Backtest) |
-| POST | `/api/backtest/run` | hitung ulang backtest (hanya di laptop; di server terkunci) |
-| GET | `/api/live/state` | sinyal terbaru |
+| POST | `/api/backtest/run` | hitung ulang backtest (hanya di laptop; di server terkunci → 403) |
+| GET | `/api/live/state` | sinyal terbaru (mem-scan bila belum ada) |
 | POST | `/api/live/scan` | scan ulang (`{offline, notify}`) |
 | GET/POST | `/api/live/config` | baca/ubah modal & parameter |
 | POST | `/api/live/holdings` | simpan posisi saat ini |
 | GET | `/api/live/history` | log audit tiap scan |
-| POST | `/api/telegram/test` · `/api/telegram/notify` | kirim pesan uji / sinyal |
+| GET/POST | `/api/telegram/status` · `/api/telegram/test` · `/api/telegram/notify` | koneksi, kirim pesan uji (connection/start/result), kirim sinyal/manual |
+
+SPA route (di-handle oleh FastAPI fallback): `/backtest`, `/live`.
 
 ## Scan otomatis harian (deploy)
 
@@ -139,9 +159,9 @@ Server produksi (AWS EC2 + Docker) melayani **Live + scheduler scan Sen–Jum 16
 | Komponen | Cara | Catatan |
 | --- | --- | --- |
 | **Server AWS EC2 + Docker** | `scripts/deploy-vps.sh` di VPS | APScheduler in-process Sen–Jum 16:10 WIB mengirim notifikasi mulai + hasil ke Telegram; state persisten di volume `./state` (dan MongoDB Atlas bila terkonfigurasi) |
-| **CD GitHub Actions** | push ke `main` → workflow `deploy.yml` | SSH ke VPS, `git pull` + rebuild + health check otomatis |
+| **CD GitHub Actions** | push ke `main` → workflow `deploy.yml` | SSH ke VPS (`/opt/idx-quant-lab`), `git pull` + rebuild + health check otomatis |
 
-**CD otomatis:** workflow `.github/workflows/deploy.yml` menjalankan `git pull` + rebuild di VPS pada setiap push ke `main`, setelah secrets `VPS_HOST` dan `VPS_SSH_KEY` diisi (kunci SSH khusus CI yang public key-nya ditambahkan ke `~/.ssh/authorized_keys` di server). Tanpa secret, workflow hanya mencatat peringatan dan melewati deploy. Catatan: di server tab Backtest **tampil read-only** dari snapshot MongoDB (`full_latest`) yang diunggah dari laptop dengan `python scripts/upload_backtest.py` (atau dijalankan di dalam container VPS setelah file disalin ke folder `state/`); menjalankan ulang backtest tetap hanya di laptop (`BACKTEST_RUN_ENABLED=false` dikunci di compose).
+**CD otomatis:** workflow `.github/workflows/deploy.yml` menjalankan `git pull` + rebuild di VPS pada setiap push ke `main`, setelah secrets `VPS_HOST`, `VPS_SSH_KEY` (dan opsional `VPS_USER`) diisi (kunci SSH khusus CI yang public key-nya ditambahkan ke `~/.ssh/authorized_keys` di server). Tanpa secret, workflow hanya mencatat peringatan dan melewati deploy. Catatan: di server tab Backtest **tampil read-only** dari snapshot MongoDB (`full_latest`) yang diunggah dari laptop dengan `python scripts/upload_backtest.py` (atau dijalankan di dalam container VPS setelah file disalin ke folder `state/`); menjalankan ulang backtest tetap hanya di laptop (`BACKTEST_RUN_ENABLED=false` dikunci di compose). Karena image Docker tidak memasukkan `data/`/.dockerignore, server memakai universe statis `liquid` dan harga diambil online via yfinance saat scan.
 
 ### Deploy ke VPS
 

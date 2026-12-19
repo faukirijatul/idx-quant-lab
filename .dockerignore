@@ -7,8 +7,10 @@ __pycache__
 .env
 .env.production
 .env.*
-!.env.example
-!.env.production.example
+!/.env.example
+!/.env.production.example
 data/
 state/
 config/live_config.json
+web/node_modules
+web/dist

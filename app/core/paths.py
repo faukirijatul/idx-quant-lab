@@ -6,8 +6,6 @@ CONFIG = ROOT / "config"
 DATA = ROOT / "data"
 STATE = ROOT / "state"
 APP = ROOT / "app"
-TEMPLATES = APP / "templates"
-STATIC = APP / "static"
 SCRIPTS = ROOT / "scripts"
 
 IDX_UNIVERSE = CONFIG / "universe.idx.txt"

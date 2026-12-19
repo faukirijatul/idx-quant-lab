@@ -1,3 +1,11 @@
+FROM node:20-alpine AS frontend
+
+WORKDIR /app
+
+COPY web/ /app/web/
+
+RUN npm ci && npm run build
+
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -11,6 +19,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY config/ ./config/
 COPY scripts/ ./scripts/
+
+# Copy built React app from frontend stage
+COPY --from=frontend /app/web/dist /app/web/dist
 
 # Runtime dirs (state/ is persisted via a compose volume; data/ is a local
 # gitignored cache and intentionally not baked into the image - prod scans

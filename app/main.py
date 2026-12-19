@@ -5,10 +5,9 @@ from contextlib import asynccontextmanager
 
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from app import __version__
 from app.api.routes import backtest, health, live, telegram
@@ -20,16 +19,6 @@ from app.services.notifier import TelegramNotifier
 from app.services.scheduler import build_scheduler
 
 log = get_logger("app")
-
-STATIC_DIR = paths.STATIC
-
-def cache_bust(filename: str) -> str:
-    """Return file mtime as cache-bust token, or '0' if missing."""
-    path = STATIC_DIR / filename
-    try:
-        return str(int(path.stat().st_mtime))
-    except Exception:
-        return "0"
 
 
 @asynccontextmanager
@@ -71,24 +60,40 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
     )
 
-    app.mount("/static", StaticFiles(directory=str(paths.STATIC)), name="static")
-    templates = Jinja2Templates(directory=str(paths.TEMPLATES))
-    templates.env.globals["cache_bust"] = cache_bust
-    app.state.templates = templates
+    # Mount React build assets - resolve relative to project root so it works both
+    # in local dev and in the Docker image (web/dist copied to /app/web/dist).
+    dist_dir = Path("/app/web/dist")
+    if not dist_dir.exists():
+        dist_dir = paths.ROOT / "web" / "dist"
+    assets_dir = dist_dir / "assets"
 
+    try:
+        if assets_dir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+    except Exception:
+        pass
+
+    # Health endpoint - must include backtest_enabled for React frontend
     app.include_router(health.router)
     app.include_router(backtest.router)
     app.include_router(live.router)
     app.include_router(telegram.router)
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def index(request: Request):
-        return templates.TemplateResponse(
-            request,
-            "index.html",
-            {"version": __version__,
-             "backtest_enabled": get_settings().backtest_enabled},
-        )
+    def index():
+        return FileResponse(str(dist_dir / "index.html"))
+
+    @app.get("/favicon.svg", response_class=FileResponse, include_in_schema=False)
+    def favicon():
+        return FileResponse(str(dist_dir / "favicon.svg"))
+
+    # SPA fallback: any non-API / non-asset route serves the React index.html
+    # so client-side routing (/backtest, /live, deep links) works in production.
+    @app.get("/{full_path:path}", response_class=HTMLResponse, include_in_schema=False)
+    def spa_fallback(full_path: str):
+        if full_path.startswith("api/") or full_path.startswith("assets/") or full_path.startswith("docs") or full_path.startswith("openapi"):
+            raise HTTPException(status_code=404)
+        return FileResponse(str(dist_dir / "index.html"))
 
     return app
 

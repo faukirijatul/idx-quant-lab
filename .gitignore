@@ -20,3 +20,13 @@ config/live_config.json
 
 # os
 .DS_Store
+
+# IDEs and editors
+.vscode/
+.idea/
+.idea/*
+.kilo/
+
+# React build output
+web/dist
+node_modules/
