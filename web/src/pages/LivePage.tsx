@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import RadixSelect from '@/components/ui/Select'
 /* eslint-disable react-hooks/set-state-in-effect -- seeding editable form fields from query data on load is intentional */
-import { useLiveState, useScan, useConfig, useHoldings } from '@/hooks/useLive'
+import { useLiveState, useConfig, useHoldings } from '@/hooks/useLive'
 import { useToast } from '@/lib/toast'
 import { rp, fmtPct, fmtDate, fmtN, num } from '@/utils/formatters'
 import { RuleList, SituationsTable } from '@/components/Rules'
+import ScanLogger from '@/components/ScanLogger'
+import { apiPost } from '@/lib/api'
 import type { LiveState } from '@/types'
 
 export default function LivePage() {
-  const { state, isLoading, error } = useLiveState()
-  const { scan, scanError } = useScan()
+  const { state, isLoading, error, refetch } = useLiveState()
   const { updateConfig: updateConfigMut } = useConfig()
   const { updateHoldings: updateHoldingsMut } = useHoldings()
   const { show } = useToast()
@@ -23,12 +24,27 @@ export default function LivePage() {
   const [newTk, setNewTk] = useState('')
   const [newLots, setNewLots] = useState('')
   const [newCost, setNewCost] = useState('')
+  const [scanId, setScanId] = useState<string | null>(null)
+  const [scanLoading, setScanLoading] = useState(false)
 
   const s = state as LiveState | undefined
 
-  useEffect(() => {
-    if (scanError) show('Gagal scan: ' + scanError.message, 'error')
-  }, [scanError, show])
+  const handleScan = useCallback(async () => {
+    setScanLoading(true)
+    setScanId(null)
+    try {
+      const res = await apiPost<{ scan_id: string }>('/api/live/scan', {})
+      setScanId(res.scan_id)
+    } catch (e: any) {
+      show('Gagal memulai scan: ' + e.message, 'error')
+      setScanLoading(false)
+    }
+  }, [show])
+
+  const handleScanDone = useCallback(() => {
+    setScanLoading(false)
+    refetch()
+  }, [refetch])
 
   // Initialize form state when data loads
   // Seed editable form fields from server data whenever the signal reloads.
@@ -167,8 +183,15 @@ export default function LivePage() {
 
           {/* controls */}
           <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-3.5">
-            <button className="btn-primary" onClick={() => scan()} disabled={false}>
-              ⟳ Scan sekarang
+            <button className="btn-primary" onClick={handleScan} disabled={scanLoading}>
+              {scanLoading ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                  Memindai...
+                </span>
+              ) : (
+                '⟳ Scan sekarang'
+              )}
             </button>
             <label className="flex items-center gap-2 text-sm text-muted">
               Mode
@@ -206,6 +229,11 @@ export default function LivePage() {
             </label>
             <button className="btn-ghost">✈ Kirim tes</button>
           </div>
+          {scanLoading || scanId ? (
+            <div className="mt-3">
+              <ScanLogger scanId={scanId} onDone={handleScanDone} />
+            </div>
+          ) : null}
         </header>
 
         {/* today card */}

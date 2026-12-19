@@ -14,18 +14,40 @@ export default function BacktestPage() {
     if (error) console.error(error)
   }, [error])
 
-  if (isLoading)
+  if (isLoading) {
     return (
-      <div className="text-muted flex flex-col items-center justify-center py-12">
-        Loading backtest...
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border-4 border-brand border-t-transparent animate-spin" />
+          <div>
+            <p className="text-lg font-medium text-ink">Memuat backtest...</p>
+            <p className="text-sm text-muted">Menghitung hasil simulasi</p>
+          </div>
+        </div>
       </div>
     )
-  if (error)
+  }
+  if (error) {
     return (
-      <div className="text-muted flex flex-col items-center justify-center py-12">
-        {error.message || 'Belum ada hasil backtest. Jalankan: make backtest'}
+      <div className="flex min-h-[50vh] items-center justify-center px-4">
+        <div className="bg-surface border border-neg/30 rounded-2xl p-8 max-w-md w-full text-center">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-neg-soft mb-4">
+            <svg className="w-7 h-7 text-neg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-ink mb-2">Gagal memuat data</h3>
+          <p className="text-sm text-muted mb-6">{error.message || 'Belum ada hasil backtest. Jalankan: make backtest'}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="btn-primary"
+          >
+            Coba lagi
+          </button>
+        </div>
       </div>
     )
+  }
 
   if (!result)
     return (

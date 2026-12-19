@@ -7,6 +7,7 @@ and the notifier broadcasts it.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Callable
 
 import pandas as pd
 
@@ -218,34 +219,54 @@ def _stop_state(px, tickers, since: pd.Timestamp, stop_pct: float) -> dict:
     return out
 
 
-def scan(cfg: dict, offline: bool = False) -> dict:
-    """Compute the latest signal and return the full live state document."""
+def scan(cfg: dict, offline: bool = False,
+         on_progress: Callable[[str], object] | None = None) -> dict:
+    """Compute the latest signal and return the full live state document.
+
+    ``on_progress`` is an optional callable that receives a human-readable log
+    line for each phase, e.g. ``on_progress("Mengunduh data pasar...")``.
+    """
     cfg = merge_config(cfg)
     mode = cfg["mode"]
+
+    def log(msg: str) -> None:
+        if on_progress:
+            on_progress(msg)
+
+    log("Memuat universe saham IDX...")
     px, liq, universe, bench_col, bench_name = fetch_latest(mode, offline)
     as_of = px.index[-1]
+    log(f"Data pasar: {len(universe)} saham, periode hingga {as_of.strftime('%d %b %Y')}")
     names = market.load_names()
     n, stop_pct = cfg["top_n"], cfg["stop_loss_pct"]
     min_turn = cfg["min_turnover_bn"] * 1e9
 
+    log("Menganalisis kandidat (momentum, likuiditas, dekat puncak)...")
     ex = make_example(px, liq, universe, bench_col, names, as_of.strftime("%Y-%m-%d"),
                       top_n=n, lookback=cfg["lookback"], min_hist=252, min_turnover=min_turn,
                       benchmark_name=bench_name, top_show=10, skip=cfg["skip_days"],
                       near_high=cfg["near_high_pct"] / 100,
                       trend_filter=cfg.get("trend_filter") or 0)
     in_market = ex["in_market"]
+    log(f"Kandidat: {ex.get('eligible', 0)} saham lolos filter dari {ex.get('universe_size', 0)} universe")
 
     ref_date, rebalance_day = _reference_date(px, as_of)
+    log(f"Hari rebalance: {'YA' if rebalance_day else 'TIDAK'} · referensi {ref_date.strftime('%d %b %Y')}")
     ranking = momentum_ranking(px.loc[:ref_date], universe, liq, cfg["lookback"], 252, min_turn,
                                cfg["skip_days"], cfg["near_high_pct"] / 100)
     selected = list(ranking.head(n).index)
+    log(f"Top {n}: {', '.join(selected) if selected else '100% kas'}")
     w = 1.0 / len(selected) if selected else 0
 
     holdings = {tk: h for tk, h in cfg.get("holdings", {}).items() if h.get("lots", 0) > 0}
+    log(f"Memeriksa trailing stop ({stop_pct}%)...")
     stops = _stop_state(px, set(selected) | set(holdings), ref_date, stop_pct)
     dead = {tk for tk, s in stops.items() if s["dead"]}
     alive = [tk for tk in selected if tk not in dead]
     chosen = alive if in_market else []
+    if dead:
+        log(f"Trailing stop: {', '.join(sorted(dead))} kena stop")
+    log(f"Lolos stop loss: {', '.join(chosen) if chosen else 'tidak ada'}")
 
     target = []
     for tk in chosen:
@@ -266,6 +287,7 @@ def scan(cfg: dict, offline: bool = False) -> dict:
             exits[tk] = ("IHSG di bawah SMA%d - pindah ke kas" % cfg["trend_filter"]
                          if cfg.get("trend_filter") else "pindah ke kas")
     prices = {tk: round(float(px[tk].iloc[-1]), 0) for tk in holdings if tk in px.columns}
+    log("Menyusun order ticket...")
     ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)
 
     hold_rows = []
@@ -302,6 +324,10 @@ def scan(cfg: dict, offline: bool = False) -> dict:
         "config": {k: cfg[k] for k in CONFIG_KEYS},
         "note": "Sistem tidak mengirim order. Eksekusi manual di broker.",
     }
+    sells = sum(1 for t in ticket if t["action"] == "SELL")
+    buys = sum(1 for t in ticket if t["action"] == "BUY")
+    log(f"Selesai: {sells} jual, {buys} beli · target {len(target)} saham · "
+        f"status {'INVESTED' if in_market else 'CASH'}")
     state["rules"] = build_rules(state["config"])
     state.update(build_instructions(state))
     return state

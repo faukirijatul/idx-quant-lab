@@ -7,12 +7,13 @@ export function useLiveState() {
     data: state,
     isLoading: loading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['live-state'],
     queryFn: () => apiGet<LiveState>('/api/live/state'),
     retry: 2,
   })
-  return { state, isLoading: loading, error }
+  return { state, isLoading: loading, error, refetch }
 }
 
 export function useLiveHistory() {

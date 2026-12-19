@@ -1,7 +1,14 @@
 """Live endpoints: state, scan, config and holdings."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import asyncio
+import json
+import threading
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.requests import Request
+from fastapi.responses import StreamingResponse
 
 from app.api import deps
 from app.core.config import Settings
@@ -10,6 +17,7 @@ from app.db import ConfigRepository, SignalRepository
 from app.models.schemas import ConfigUpdate, HoldingsUpdate, ScanRequest
 from app.services import live
 from app.services.notifier import TelegramNotifier
+from app.services.progress import get_progress_store
 
 router = APIRouter(prefix="/api/live", tags=["live"])
 log = get_logger("api.live")
@@ -20,14 +28,9 @@ def _config(repo: ConfigRepository, settings: Settings) -> dict:
 
 
 def _scan(cfg: dict) -> dict:
-    """Offline scan when cached data exists; fall back to an online scan.
-
-    The production image ships without the gitignored data cache (see
-    .dockerignore), so a purely offline scan would 500 on a fresh VPS.
-    """
     try:
         return live.scan(cfg, offline=True)
-    except Exception as exc:  # noqa: BLE001 - missing/stale cache is recoverable online
+    except Exception as exc:
         log.warning("offline scan failed (%s); retrying online", exc)
         return live.scan(cfg, offline=False)
 
@@ -82,6 +85,27 @@ def update_holdings(body: HoldingsUpdate,
     return state
 
 
+def _run_scan_in_background(scan_id: str, cfg: dict, offline: bool,
+                            signal_repo: SignalRepository, notifier: TelegramNotifier) -> None:
+    progress = get_progress_store()
+    try:
+        state = live.scan(cfg, offline=offline,
+                          on_progress=lambda msg: progress.push(scan_id, msg))
+        state["source"] = "Manual · tombol Scan dashboard"
+        signal_repo.save(state, live.history_entry(state))
+        if notifier.enabled:
+            try:
+                notifier.send_signal(state)
+            except Exception as exc:
+                log.warning("telegram notify failed: %s", exc)
+        progress.push(scan_id, "Scan selesai.")
+    except Exception as exc:
+        log.exception("background scan failed")
+        progress.push(scan_id, f"ERROR: {exc}")
+    finally:
+        progress.finish(scan_id)
+
+
 @router.post("/scan")
 def run_scan(body: ScanRequest,
              config_repo: ConfigRepository = Depends(deps.get_config_repo),
@@ -89,21 +113,40 @@ def run_scan(body: ScanRequest,
              notifier: TelegramNotifier = Depends(deps.get_notifier),
              settings: Settings = Depends(deps.get_settings)) -> dict:
     cfg = _config(config_repo, settings)
+    scan_id = uuid.uuid4().hex[:12]
+    progress = get_progress_store()
+    progress.create(scan_id)
+
     if body.notify and notifier.enabled:
         try:
             notifier.send_start("Manual · tombol Scan dashboard")
-        except Exception as exc:  # noqa: BLE001 - never block the scan on notify
+        except Exception as exc:
             log.warning("start notification failed: %s", exc)
-    state = live.scan(cfg, offline=body.offline)
-    state["source"] = "Manual · tombol Scan dashboard"
-    signal_repo.save(state, live.history_entry(state))
 
-    notified = False
-    if body.notify and notifier.enabled:
-        try:
-            notifier.send_signal(state)
-            notified = True
-        except Exception as exc:  # noqa: BLE001 - never fail a scan on notify
-            log.warning("telegram notify failed: %s", exc)
-    state["notified"] = notified
-    return state
+    thread = threading.Thread(target=_run_scan_in_background,
+                              args=(scan_id, cfg, body.offline, signal_repo, notifier),
+                              daemon=True)
+    thread.start()
+
+    return {"scan_id": scan_id}
+
+
+@router.get("/scan/{scan_id}/stream")
+async def stream_scan(scan_id: str, request: Request):
+    progress = get_progress_store()
+
+    async def event_stream():
+        cursor = 0
+        while True:
+            if await request.is_disconnected():
+                break
+            lines, cursor, done = progress.read_new(scan_id, cursor)
+            for line in lines:
+                yield f"data: {json.dumps({'text': line})}\n\n"
+            if done:
+                yield "event: done\ndata: {}\n\n"
+                break
+            await asyncio.sleep(0.5)
+        progress.cleanup(scan_id)
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
