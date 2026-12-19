@@ -165,25 +165,32 @@ def build_ticket(target: list, holdings: dict, cfg: dict, exits: dict | None = N
                 "limit_price": limit_price(price, action), "value": round(val, 0),
                 "fee": round(val * (fb if action == "BUY" else fs), 0), "reason": reason}
 
-    for tk, h in holdings.items():
-        if tk not in tmap and h.get("lots", 0) > 0:
-            price = prices.get(tk) or h.get("avg_cost", 0)
-            sells.append(row("SELL", tk, "", h["lots"], price,
-                             exits.get(tk, "tidak lagi masuk Top %d" % n)))
-    for t in target:
-        cur = holdings.get(t["ticker"], {}).get("lots", 0)
-        delta = t["lots"] - cur
-        if cur == 0 and delta > 0:
-            buys.append(row("BUY", t["ticker"], t["name"], delta, t["price"],
-                            "masuk Top %d baru" % n if rebalance_day
-                            else "target bulan ini, belum dimiliki"))
-        elif rebalance_day and cur > 0 and abs(delta) > REBALANCE_BAND * t["lots"]:
-            if delta > 0:
+    if rebalance_day:
+        # Rebalance: adjust positions to the new target
+        for tk, h in holdings.items():
+            if tk not in tmap and h.get("lots", 0) > 0:
+                price = prices.get(tk) or h.get("avg_cost", 0)
+                sells.append(row("SELL", tk, "", h["lots"], price,
+                                 exits.get(tk, "tidak lagi masuk Top %d" % n)))
+        for t in target:
+            cur = holdings.get(t["ticker"], {}).get("lots", 0)
+            delta = t["lots"] - cur
+            if cur == 0 and delta > 0:
                 buys.append(row("BUY", t["ticker"], t["name"], delta, t["price"],
-                                "tambah ke bobot target"))
-            else:
-                sells.append(row("SELL", t["ticker"], t["name"], -delta, t["price"],
-                                 "kurangi ke bobot target"))
+                                "masuk Top %d baru" % n))
+            elif cur > 0 and abs(delta) > REBALANCE_BAND * t["lots"]:
+                if delta > 0:
+                    buys.append(row("BUY", t["ticker"], t["name"], delta, t["price"],
+                                    "tambah ke bobot target"))
+                else:
+                    sells.append(row("SELL", t["ticker"], t["name"], -delta, t["price"],
+                                     "kurangi ke bobot target"))
+    else:
+        # Non-rebalance day: only trailing-stop / weak-market exits are actionable
+        for tk, h in holdings.items():
+            if h.get("lots", 0) > 0 and tk in exits:
+                price = prices.get(tk) or h.get("avg_cost", 0)
+                sells.append(row("SELL", tk, "", h["lots"], price, exits[tk]))
     return sells + buys
 
 

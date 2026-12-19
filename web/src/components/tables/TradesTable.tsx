@@ -203,26 +203,28 @@ const TradesTable = ({ trades, rebalances }: TradesTableProps) => {
                     .join(' · ')
                   return (
                     <tr key={`${t.ticker}-${t.exit_date}`}>
-                      <td className="c text-faint text-center">
+                      <td className="c text-faint text-center align-middle">
                         {(safePage - 1) * perPage + i + 1}
                       </td>
-                      <td className="l whitespace-nowrap">{fmtDateShort(t.exit_date)}</td>
-                      <td className="l whitespace-nowrap">{fmtDateShort(t.entry_date)}</td>
-                      <td className="l whitespace-nowrap">
-                        <span className="text-ink font-bold">{t.ticker}</span>{' '}
-                        <span className="text-faint text-[11px]">{t.name}</span>
+                      <td className="l whitespace-nowrap align-middle">{fmtDateShort(t.exit_date)}</td>
+                      <td className="l whitespace-nowrap align-middle">{fmtDateShort(t.entry_date)}</td>
+                      <td className="l whitespace-nowrap align-middle">
+                        <div className="flex flex-col justify-center leading-tight">
+                          <span className="text-ink font-bold">{t.ticker}</span>
+                          <span className="text-faint text-[11px]">{t.name}</span>
+                        </div>
                       </td>
-                      <td>{t.months} bln</td>
-                      <td>{rp(t.entry_price)}</td>
-                      <td>{rp(t.exit_price)}</td>
-                      <td>
+                      <td className="align-middle">{t.months} bln</td>
+                      <td className="align-middle">{rp(t.entry_price)}</td>
+                      <td className="align-middle">{rp(t.exit_price)}</td>
+                      <td className="align-middle">
                         <span
                           className={`rounded-full px-2 py-1 text-[11.5px] font-semibold ${t.return_pct > 0 ? 'bg-pos-soft text-pos' : 'bg-neg-soft text-neg'}`}
                         >
                           {fmtPct(t.return_pct)}
                         </span>
                       </td>
-                      <td>
+                      <td className="align-middle">
                         {t.dividends > 0 ? (
                           <span className="bg-brand-soft text-brand-dark rounded-full px-2 py-1 text-[11.5px] font-semibold">
                             {rp(t.dividends)}
@@ -231,13 +233,13 @@ const TradesTable = ({ trades, rebalances }: TradesTableProps) => {
                           <span className="text-faint">-</span>
                         )}
                       </td>
-                      <td className={t.div_yield_pct > 0 ? 'text-brand-dark' : 'text-faint'}>
+                      <td className={`align-middle ${t.div_yield_pct > 0 ? 'text-brand-dark' : 'text-faint'}`}>
                         {t.div_yield_pct > 0 ? t.div_yield_pct.toFixed(2) + '%' : '\u00A0'}
                       </td>
-                      <td className="text-faint" title={dtsTitle}>
+                      <td className="text-faint align-middle" title={dtsTitle}>
                         {dtxt}
                       </td>
-                      <td className={t.pnl > 0 ? 'text-pos' : 'text-neg'}>
+                      <td className={`align-middle ${t.pnl > 0 ? 'text-pos' : 'text-neg'}`}>
                         {t.pnl > 0 ? '+' : ''}
                         {rp(t.pnl)}
                       </td>
