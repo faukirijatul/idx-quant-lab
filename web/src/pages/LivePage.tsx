@@ -146,6 +146,17 @@ export default function LivePage() {
     .filter((tk) => !holdingsRows.some((h: any) => h.ticker === tk))
     .map((tk) => ({ ticker: tk, name: tk, lots: holdings[tk].lots, avg_cost: holdings[tk].avg_cost, price: 0, stop_price: null, stop_hit: false })) as any[]
   const displayRows = [...holdingsRows, ...newHoldings]
+  const totalVal = displayRows.reduce(
+    (sum: number, h: any) => sum + (holdings[h.ticker]?.lots ?? h.lots) * 100 * (h.price ?? 0),
+    0,
+  )
+  const totalCost = displayRows.reduce(
+    (sum: number, h: any) =>
+      sum + (holdings[h.ticker]?.lots ?? h.lots) * 100 * (holdings[h.ticker]?.avg_cost ?? h.avg_cost ?? 0),
+    0,
+  )
+  const totalPnl = totalVal - totalCost
+  const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0
 
   return (
     <div id="view-live" className="view block">
@@ -412,6 +423,7 @@ export default function LivePage() {
                       const val = row.lots * 100 * (h.price ?? 0)
                       const cost = row.lots * 100 * (row.avg_cost ?? 0)
                       const pnl = val - cost
+                      const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0
                       return (
                         <tr key={h.ticker}>
                           <td className="l">
@@ -450,7 +462,8 @@ export default function LivePage() {
                           <td>{rp(val)}</td>
                           <td className={pnl >= 0 ? 'text-pos' : 'text-neg'}>
                             {pnl >= 0 ? '+' : ''}
-                            {rp(pnl)}
+                            {rp(pnl)} ({pnlPct >= 0 ? '' : '-'}
+                            {Math.abs(pnlPct).toFixed(1)}%)
                           </td>
                           <td className={h.stop_hit ? 'font-bold text-neg' : 'text-faint'}>
                             {h.stop_price ? rp(h.stop_price) : '-'}
@@ -482,48 +495,15 @@ export default function LivePage() {
                       <td className="border-t-2 border-line px-3 py-2" />
                       <td className="border-t-2 border-line px-3 py-2" />
                       <td className="border-t-2 border-line px-3 py-2" />
-                      <td className="border-t-2 border-line px-3 py-2">
-                        {rp(
-                          displayRows.reduce(
-                            (sum: number, h: any) =>
-                              sum + (holdings[h.ticker]?.lots ?? h.lots) * 100 * (h.price ?? 0),
-                            0,
-                          ),
-                        )}
-                      </td>
+                      <td className="border-t-2 border-line px-3 py-2">{rp(totalVal)}</td>
                       <td
                         className={`border-t-2 border-line px-3 py-2 ${
-                          displayRows.reduce(
-                            (sum: number, h: any) =>
-                              sum +
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (h.price ?? 0) -
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (holdings[h.ticker]?.avg_cost ?? h.avg_cost ?? 0),
-                            0,
-                          ) >= 0
-                            ? 'text-pos'
-                            : 'text-neg'
+                          totalPnl >= 0 ? 'text-pos' : 'text-neg'
                         }`}
                       >
-                        {(
-                          displayRows.reduce(
-                            (sum: number, h: any) =>
-                              sum +
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (h.price ?? 0) -
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (holdings[h.ticker]?.avg_cost ?? h.avg_cost ?? 0),
-                            0,
-                          ) >= 0
-                            ? '+'
-                            : ''
-                        )}
-                        {rp(
-                          displayRows.reduce(
-                            (sum: number, h: any) =>
-                              sum +
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (h.price ?? 0) -
-                              (holdings[h.ticker]?.lots ?? h.lots) * 100 * (holdings[h.ticker]?.avg_cost ?? h.avg_cost ?? 0),
-                            0,
-                          ),
-                        )}
+                        {totalPnl >= 0 ? '+' : ''}
+                        {rp(totalPnl)} ({totalPnlPct >= 0 ? '' : '-'}
+                        {Math.abs(totalPnlPct).toFixed(1)}%)
                       </td>
                       <td className="border-t-2 border-line px-3 py-2" />
                       <td />
