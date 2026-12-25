@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Callable
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -15,6 +16,8 @@ from app.services import market
 from app.services.rules import build_instructions, build_rules
 from app.services.strategy import (DEFAULT_NEAR_HIGH, DEFAULT_SKIP, DEFAULT_STOP,
                                     make_example, momentum_ranking)
+
+WIB = ZoneInfo("Asia/Jakarta")
 
 CONFIG_KEYS = ("mode", "capital", "top_n", "lookback", "skip_days", "near_high_pct",
                "stop_loss_pct", "trend_filter", "min_turnover_bn", "fee_buy_pct", "fee_sell_pct")
@@ -68,9 +71,11 @@ def _col(df, name):
     raise KeyError(name)
 
 
-def fetch_latest(mode: str, offline: bool = False):
+def fetch_latest(mode: str, offline: bool = False, extra_tickers: list[str] | None = None):
     """Fresh adjusted close + turnover for the universe and its benchmark."""
     universe = market.load_universe()
+    extras = [t.strip().upper() for t in (extra_tickers or []) if t and t.strip()]
+    pool = list(dict.fromkeys(universe + extras))
     bench = market.BENCHMARKS.get(mode, market.BENCHMARKS["idx"])
     bench_col = bench["column"]
 
@@ -78,13 +83,15 @@ def fetch_latest(mode: str, offline: bool = False):
         px = market.load_prices()
         liq = market.load_volume()
         keep = [c for c in universe if c in px.columns]
-        cols = keep + [bench_col] if bench_col in px.columns else keep
-        return px[cols], liq[keep], keep, bench_col, bench["name"]
+        px_cols = list(dict.fromkeys(keep + [c for c in extras if c in px.columns]))
+        cols = px_cols + [bench_col] if bench_col in px.columns else px_cols
+        liq_cols = [c for c in keep if c in liq.columns]
+        return px[cols], liq[liq_cols], keep, bench_col, bench["name"]
 
     import yfinance as yf
 
     start = (dt.date.today() - dt.timedelta(days=730)).isoformat()
-    tickers = [u + ".JK" for u in universe] + [bench["yf"]]
+    tickers = [u + ".JK" for u in pool] + [bench["yf"]]
     raw = yf.download(tickers, start=start, progress=False, auto_adjust=True,
                       group_by="ticker", threads=True)
     close, turn = {}, {}
@@ -108,24 +115,36 @@ def fetch_latest(mode: str, offline: bool = False):
         close[name] = c
         turn[name] = c * v
     px = pd.DataFrame(close).sort_index().ffill()
-    liq = pd.DataFrame(turn).reindex(px.index).ffill()
+    px, _, _ = market.clean_prices(px)
+    liq = pd.DataFrame(turn).reindex(index=px.index).ffill()
+    liq = liq[[c for c in px.columns if c in liq.columns]]
     keep = [u for u in universe if u in px.columns]
     if bench_col not in px.columns:
         raise RuntimeError("benchmark %s tidak ada di data" % bench_col)
     return px, liq, keep, bench_col, bench["name"]
 
 
+def today_wib() -> dt.date:
+    return dt.datetime.now(WIB).date()
+
+
+def month_end(year: int, month: int) -> pd.Timestamp:
+    """Last calendar day of the given month (including weekends/holidays)."""
+    return pd.Timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
+
+
 def last_trading_day(year: int, month: int) -> pd.Timestamp:
-    d = pd.Timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
+    d = month_end(year, month)
     while d.weekday() >= 5:
         d -= pd.Timedelta(days=1)
     return d
 
 
-def next_rebalance(as_of: pd.Timestamp) -> pd.Timestamp:
-    d = last_trading_day(as_of.year, as_of.month)
-    if as_of.date() >= d.date():
-        d = last_trading_day(as_of.year + (as_of.month == 12), (as_of.month % 12) + 1)
+def next_rebalance(as_of: pd.Timestamp, scan_date: dt.date | None = None) -> pd.Timestamp:
+    ref = scan_date or as_of.date()
+    d = month_end(ref.year, ref.month)
+    if ref >= d.date():
+        d = month_end(ref.year + (ref.month == 12), (ref.month % 12) + 1)
     return d
 
 
@@ -144,7 +163,7 @@ def limit_price(price: float, action: str, ticks: int = 2) -> float:
     return float(round(p / t) * t)
 
 
-REBALANCE_BAND = 0.20  # keep a held name unchanged unless it is >20% off its target size
+REBALANCE_BAND = 0.0  # align strictly with backtest rebalance sizing
 
 
 def build_ticket(target: list, holdings: dict, cfg: dict, exits: dict | None = None,
@@ -194,15 +213,17 @@ def build_ticket(target: list, holdings: dict, cfg: dict, exits: dict | None = N
     return sells + buys
 
 
-def _reference_date(px, as_of: pd.Timestamp):
+def _reference_date(px, as_of: pd.Timestamp, scan_date: dt.date | None = None):
     """(date the monthly selection is based on, is_rebalance_day).
 
-    On the last trading day of the month the selection is made today; on any other day
-    the book still follows the selection made at the previous month-end.
+    On the last calendar day of the month (even if weekend or IDX holiday), the
+    selection uses the latest available close (`as_of`), matching the backtest's
+    `snap_to_trading_days` rule without needing an external holiday calendar.
     """
-    if as_of.date() >= last_trading_day(as_of.year, as_of.month).date():
+    ref = scan_date or as_of.date()
+    if ref >= month_end(ref.year, ref.month).date():
         return as_of, True
-    prev = px.index[px.index < pd.Timestamp(as_of.year, as_of.month, 1)]
+    prev = px.index[px.index < pd.Timestamp(ref.year, ref.month, 1)]
     return (prev[-1] if len(prev) else as_of), False
 
 
@@ -240,9 +261,12 @@ def scan(cfg: dict, offline: bool = False,
         if on_progress:
             on_progress(msg)
 
+    holdings = {tk: h for tk, h in cfg.get("holdings", {}).items() if h.get("lots", 0) > 0}
     log("Memuat universe saham IDX...")
-    px, liq, universe, bench_col, bench_name = fetch_latest(mode, offline)
+    px, liq, universe, bench_col, bench_name = fetch_latest(
+        mode, offline, extra_tickers=list(holdings.keys()))
     as_of = px.index[-1]
+    scan_date = as_of.date() if offline else today_wib()
     log(f"Data pasar: {len(universe)} saham, periode hingga {as_of.strftime('%d %b %Y')}")
     names = market.load_names()
     n, stop_pct = cfg["top_n"], cfg["stop_loss_pct"]
@@ -257,7 +281,7 @@ def scan(cfg: dict, offline: bool = False,
     in_market = ex["in_market"]
     log(f"Kandidat: {ex.get('eligible', 0)} saham lolos filter dari {ex.get('universe_size', 0)} universe")
 
-    ref_date, rebalance_day = _reference_date(px, as_of)
+    ref_date, rebalance_day = _reference_date(px, as_of, scan_date)
     log(f"Hari rebalance: {'YA' if rebalance_day else 'TIDAK'} · referensi {ref_date.strftime('%d %b %Y')}")
     ranking = momentum_ranking(px.loc[:ref_date], universe, liq, cfg["lookback"], 252, min_turn,
                                cfg["skip_days"], cfg["near_high_pct"] / 100)
@@ -265,7 +289,6 @@ def scan(cfg: dict, offline: bool = False,
     log(f"Top {n}: {', '.join(selected) if selected else '100% kas'}")
     w = 1.0 / len(selected) if selected else 0
 
-    holdings = {tk: h for tk, h in cfg.get("holdings", {}).items() if h.get("lots", 0) > 0}
     log(f"Memeriksa trailing stop ({stop_pct}%)...")
     stops = _stop_state(px, set(selected) | set(holdings), ref_date, stop_pct)
     dead = {tk for tk, s in stops.items() if s["dead"]}
@@ -275,28 +298,7 @@ def scan(cfg: dict, offline: bool = False,
         log(f"Trailing stop: {', '.join(sorted(dead))} kena stop")
     log(f"Lolos stop loss: {', '.join(chosen) if chosen else 'tidak ada'}")
 
-    target = []
-    for tk in chosen:
-        price = round(float(px[tk].iloc[-1]), 0)
-        lots = (holdings[tk]["lots"] if tk in holdings and not rebalance_day
-                else int((cfg["capital"] * w) // (price * 100)))
-        target.append({"ticker": tk, "name": names.get(tk, tk), "weight_pct": round(w * 100, 1),
-                       "momentum_pct": float(round(ranking[tk] * 100, 1)), "price": price,
-                       "lots": lots, "value": round(lots * 100 * price, 0),
-                       "stop_price": stops[tk]["stop_price"]})
-
-    exits = {}
-    for tk in holdings:
-        if tk in dead:
-            exits[tk] = "kena trailing stop %g%% (turun ≥ %g%% dari puncak sejak rebalance)" % (
-                stop_pct, stop_pct)
-        elif not in_market:
-            exits[tk] = ("IHSG di bawah SMA%d - pindah ke kas" % cfg["trend_filter"]
-                         if cfg.get("trend_filter") else "pindah ke kas")
     prices = {tk: round(float(px[tk].iloc[-1]), 0) for tk in holdings if tk in px.columns}
-    log("Menyusun order ticket...")
-    ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)
-
     hold_rows = []
     total_val = 0.0
     total_cost = 0.0
@@ -312,15 +314,40 @@ def scan(cfg: dict, offline: bool = False,
                           "pnl_pct": round((val / cost - 1) * 100, 2) if cost else 0,
                           "stop_price": st.get("stop_price"), "stop_hit": tk in dead})
     total_pnl = round(total_val - total_cost, 0)
+    # Compound using current portfolio equity (matches backtest's momentum_detailed).
+    effective_capital = (total_val if total_cost > cfg["capital"]
+                         else max(0.0, cfg["capital"] + total_pnl))
+
+    target = []
+    for tk in chosen:
+        price = round(float(px[tk].iloc[-1]), 0)
+        lots = (holdings[tk]["lots"] if tk in holdings and not rebalance_day
+                else int((effective_capital * w) // (price * 100)))
+        target.append({"ticker": tk, "name": names.get(tk, tk), "weight_pct": round(w * 100, 1),
+                       "momentum_pct": float(round(ranking[tk] * 100, 1)), "price": price,
+                       "lots": lots, "value": round(lots * 100 * price, 0),
+                       "stop_price": stops[tk]["stop_price"]})
+
+    exits = {}
+    for tk in holdings:
+        if tk in dead:
+            exits[tk] = "kena trailing stop %g%% (turun ≥ %g%% dari puncak sejak rebalance)" % (
+                stop_pct, stop_pct)
+        elif not in_market:
+            exits[tk] = ("IHSG di bawah SMA%d - pindah ke kas" % cfg["trend_filter"]
+                         if cfg.get("trend_filter") else "pindah ke kas")
+    log("Menyusun order ticket...")
+    ticket = build_ticket(target, holdings, cfg, exits, prices, rebalance_day)
 
     candidates = [{**c, "selected": c["ticker"] in chosen} for c in ex["candidates"]]
-    nr = next_rebalance(as_of)
+    nr = next_rebalance(as_of, scan_date)
     state = {
         "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "mode": mode, "paper": cfg["paper"], "as_of": as_of.strftime("%Y-%m-%d"),
         "next_rebalance": nr.strftime("%Y-%m-%d"),
-        "days_to_rebalance": int((nr.date() - as_of.date()).days),
+        "days_to_rebalance": int((nr.date() - scan_date).days),
         "capital": cfg["capital"],
+        "effective_capital": round(effective_capital, 0),
         "benchmark": {"name": bench_name, "level": ex["level"], "sma200": ex["sma200"],
                       "in_market": in_market},
         "status": "INVESTED" if in_market else "CASH",
