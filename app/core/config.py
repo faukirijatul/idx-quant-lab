@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     # --- automation ---
     auto_scan_enabled: bool = False
     auto_scan_hour: int = 16
-    auto_scan_minute: int = 10
+    auto_scan_minute: int = 30
 
     @property
     def telegram_enabled(self) -> bool:
