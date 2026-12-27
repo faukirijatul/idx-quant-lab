@@ -42,3 +42,26 @@ class TelegramMessage(BaseModel):
 
 class TelegramTestRequest(BaseModel):
     type: str = "connection"  # connection | start | result
+
+
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    name: Optional[str] = None
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+
+class UserOut(BaseModel):
+    id: str
+    email: str
+    name: Optional[str] = None
+    role: str
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserOut

@@ -4,6 +4,7 @@ from app.db.repositories import (
     BacktestRepository,
     ConfigRepository,
     SignalRepository,
+    UserRepository,
 )
 
 __all__ = [
@@ -13,4 +14,5 @@ __all__ = [
     "ConfigRepository",
     "SignalRepository",
     "BacktestRepository",
+    "UserRepository",
 ]

@@ -2,9 +2,11 @@ interface NavbarProps {
   activeView: 'backtest' | 'live'
   backtestEnabled: boolean
   onTabChange: (view: 'backtest' | 'live') => void
+  userEmail?: string | null
+  onLogout?: () => void
 }
 
-const Navbar = ({ activeView, backtestEnabled, onTabChange }: NavbarProps) => {
+const Navbar = ({ activeView, backtestEnabled, onTabChange, userEmail = null, onLogout }: NavbarProps) => {
   return (
     <nav className="border-line sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
@@ -41,7 +43,20 @@ const Navbar = ({ activeView, backtestEnabled, onTabChange }: NavbarProps) => {
 
         <div className="text-faint hidden min-w-[150px] text-right text-xs sm:block" id="navinfo">
           {activeView === 'backtest' ? 'Backtest 2015–2026' : 'Live · semi-manual'}
+          {userEmail && (
+            <div className="text-sm text-muted mt-1">{userEmail}</div>
+          )}
         </div>
+
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-brand-dark hover:border-brand cursor-pointer"
+          >
+            Keluar
+          </button>
+        )}
       </div>
     </nav>
   )

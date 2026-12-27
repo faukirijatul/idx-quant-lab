@@ -97,7 +97,12 @@ class MongoStore:
 
 
 def build_store(settings) -> object:
-    """Return a MongoStore if configured and reachable, else a FileStore."""
+    """Return a MongoStore if configured and reachable.
+
+    Raises RuntimeError if MONGODB_URI is set but MongoDB is unreachable,
+    so the app fails to start with a clear message instead of silently
+    falling back to the file store (which would give misleading auth errors).
+    """
     if not settings.mongo_enabled:
         log.info("MONGODB_URI empty -> using file store")
         return FileStore()
@@ -106,6 +111,7 @@ def build_store(settings) -> object:
         store.ping()
         log.info("connected to MongoDB (%s)", settings.mongodb_db)
         return store
-    except Exception as exc:  # noqa: BLE001 - any failure => graceful fallback
-        log.warning("MongoDB unavailable (%s) -> falling back to file store", str(exc)[:120])
-        return FileStore()
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(
+            f"MONGODB_URI diatur tetapi MongoDB tidak terjangkau: {exc}"
+        ) from exc

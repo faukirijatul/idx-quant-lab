@@ -10,11 +10,11 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
-from app.api.routes import backtest, health, live, telegram
+from app.api.routes import backtest, health, live, telegram, auth
 from app.core import paths
 from app.core.config import get_settings
 from app.core.logging import get_logger, setup_logging
-from app.db import BacktestRepository, ConfigRepository, SignalRepository, build_store
+from app.db import BacktestRepository, ConfigRepository, SignalRepository, UserRepository, build_store
 from app.services.notifier import TelegramNotifier
 from app.services.scheduler import build_scheduler
 
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     app.state.config_repo = ConfigRepository(store)
     app.state.signal_repo = SignalRepository(store)
     app.state.backtest_repo = BacktestRepository(store)
+    app.state.user_repo = UserRepository(store)
     app.state.notifier = TelegramNotifier.from_settings(settings)
 
     scheduler = None
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(backtest.router)
     app.include_router(live.router)
     app.include_router(telegram.router)
+    app.include_router(auth.router)
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def index():

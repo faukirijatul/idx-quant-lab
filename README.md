@@ -114,7 +114,8 @@ BACKTEST_ENABLED=true         # false => tab Backtest disembunyikan & /api/backt
 AUTO_SCAN_ENABLED=false       # true => scan otomatis Sen–Jum 16:10 WIB
 ```
 
-* **MongoDB kosong** → aplikasi memakai *file store* di `state/store/` (tetap jalan offline).
+* **MongoDB kosong (MONGODB_URI tidak diisi)** → aplikasi memakai *file store* di `state/store/` (tetap jalan offline).
+* **MONGODB_URI diisi tapi MongoDB tidak terjangkau** → aplikasi **berhenti dengan error jelas** (tidak lagi diam-diam fall back ke file store; ini karena fitur login/register bergantung pada store yang valid). Perbaiki MongoDB dulu, atau kosongkan MONGODB_URI untuk pakai file store.
 * **Telegram kosong** → notifikasi dinonaktifkan dengan rapi.
 * Frontend harus sudah di-build (`make web` / `npm run build`); tanpa `web/dist` SPA tidak tersedia.
 
@@ -151,6 +152,31 @@ Dokumentasi API: <http://localhost:8765/api/docs>
 | GET/POST | `/api/telegram/status` · `/api/telegram/test` · `/api/telegram/notify` | koneksi, kirim pesan uji (connection/start/result), kirim sinyal/manual |
 
 SPA route (di-handle oleh FastAPI fallback): `/backtest`, `/live`.
+
+### Endpoint otentikasi
+
+| Method | Path | Fungsi |
+| --- | --- | --- |
+| POST | `/api/auth/login` | Login menggunakan email & password; mengembalikan token dan data user |
+| POST | `/api/auth/register` | Daftarkan user baru — **khusus admin**, memerlukan token bearer admin |
+| GET | `/api/auth/me` | Tampilkan info user terkait token |
+
+Sistem menggunakan **opaque token** (acak string) disimpan di *store* (`users`/`tokens`). Tiap login membuat token baru. Password tidak disimpan plain-text: disimpan sebagai PBKDF2-HMAC-SHA256 (100k iterasi) + salt per akun. Semua request API dari frontend otomatis menambahkan header `Authorization: Bearer <token>` melalui `web/src/lib/api.ts`.
+
+* **Pertama kali (admin):** admin pertama dibuat *secara manual di database* (mis. via MongoDB shell / file store JSON), karena `register` butuh token admin. Bila menggunakan file store, isi `state/store/users.json` dengan dokumen admin:
+
+```json
+{
+  "_id": "admin@kamu.com",
+  "email": "admin@kamu.com",
+  "name": "Admin",
+  "role": "admin",
+  "salt": "<salt acak 16 hex>",
+  "password_hash": "<PBKDF2-HMAC-SHA256 100k iterasi>",
+  "created_at": "2026-12-27T..."
+}
+```
+* Setelah admin ada, pakai `/api/auth/login` → token bearer, lalu `/api/auth/register` untuk daftar user lain.
 
 ## Scan otomatis harian (deploy)
 

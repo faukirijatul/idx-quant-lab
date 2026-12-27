@@ -1,7 +1,12 @@
 """Repositories: typed access to each collection, backend-agnostic."""
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
+import hmac
 import json
+import secrets
+from typing import Optional
 
 from app.core import paths
 from app.core.logging import get_logger
@@ -13,6 +18,9 @@ SIGNALS = "signals"
 HISTORY = "history"
 BACKTESTS = "backtests"
 
+USERS = "users"
+TOKENS = "tokens"
+
 CONFIG_ID = "live"
 LATEST_ID = "latest"
 
@@ -21,6 +29,62 @@ def _clean(doc: dict | None) -> dict | None:
     if doc is None:
         return None
     return {k: v for k, v in doc.items() if k != "_id"}
+
+
+def hash_password(password: str, salt: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000).hex()
+
+
+def verify_password(password: str, salt: str, expected: str) -> bool:
+    return hmac.compare_digest(hash_password(password, salt), expected)
+
+
+def new_salt() -> str:
+    return secrets.token_hex(16)
+
+
+class UserRepository:
+    """User accounts (admin/user) + login tokens."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def find_by_email(self, email: str) -> dict | None:
+        email = email.strip().lower()
+        return _clean(self.store.get(USERS, email))
+
+    def create(self, email: str, password: str, name: Optional[str] = None, role: str = "user") -> dict:
+        email = email.strip().lower()
+        salt = new_salt()
+        doc = {
+            "_id": email,
+            "email": email,
+            "name": name or email.split("@")[0],
+            "role": role,
+            "salt": salt,
+            "password_hash": hash_password(password, salt),
+            "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+        }
+        self.store.put(USERS, email, doc)
+        return {"id": doc["_id"], "email": doc["email"], "name": doc.get("name"), "role": doc["role"]}
+
+    def find_by_token(self, token: str) -> dict | None:
+        doc = _clean(self.store.get(TOKENS, token))
+        if not doc:
+            return None
+        user = self.find_by_email(doc.get("user_email", ""))
+        return user
+
+    def create_token(self, user_email: str) -> str:
+        user_email = user_email.strip().lower()
+        token = secrets.token_urlsafe(32)
+        self.store.put(TOKENS, token, {"_id": token, "user_email": user_email})
+        return token
+
+    @staticmethod
+    def to_out(user: dict) -> dict:
+        return {"id": user.get("_id", user.get("id", user["email"])), "email": user["email"],
+                "name": user.get("name"), "role": user["role"]}
 
 
 class ConfigRepository:
