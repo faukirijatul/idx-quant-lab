@@ -65,7 +65,7 @@ fi
 # --- clone / pull -----------------------------------------------------------
 if [ -d "$APP_DIR/.git" ]; then
   echo "==> Memperbarui $APP_DIR"
-  git -C "$APP_DIR" pull --ff-only
+  git -C "$APP_DIR" fetch origin main && git -C "$APP_DIR" reset --hard origin/main
 else
   echo "==> Clone $REPO_URL"
   if ! git clone "$REPO_URL" "$APP_DIR" 2>/dev/null; then
