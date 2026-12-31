@@ -6,7 +6,7 @@ import json
 import threading
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.requests import Request
 from fastapi.responses import StreamingResponse
 
@@ -14,7 +14,7 @@ from app.api import deps
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.db import ConfigRepository, SignalRepository
-from app.models.schemas import ConfigUpdate, HoldingsUpdate, ScanRequest
+from app.models.schemas import ConfigUpdate, HoldingsUpdate, ScanRequest, TradeRequest
 from app.services import live
 from app.services.notifier import TelegramNotifier
 from app.services.progress import get_progress_store
@@ -27,12 +27,13 @@ def _config(repo: ConfigRepository, settings: Settings) -> dict:
     return repo.seed_if_empty(live.default_config(settings))
 
 
-def _scan(cfg: dict) -> dict:
+def _scan(cfg: dict, offline: bool = False) -> dict:
+    """Run a fresh online scan by default; fall back to local CSV only on error."""
     try:
-        return live.scan(cfg, offline=True)
+        return live.scan(cfg, offline=offline)
     except Exception as exc:
-        log.warning("offline scan failed (%s); retrying online", exc)
-        return live.scan(cfg, offline=False)
+        log.warning("scan failed (offline=%s: %s); retrying fallback", offline, exc)
+        return live.scan(cfg, offline=not offline)
 
 
 def _fill_holdings(state: dict, config_repo: ConfigRepository) -> dict:
@@ -115,6 +116,102 @@ def update_holdings(body: HoldingsUpdate,
     cfg["holdings"] = {k: v.model_dump() for k, v in body.holdings.items()}
     config_repo.save(cfg)
     state = _scan(cfg)
+    signal_repo.save(state, live.history_entry(state))
+    return state
+
+
+@router.post("/buy")
+def buy_holding(body: TradeRequest,
+                config_repo: ConfigRepository = Depends(deps.get_config_repo),
+                signal_repo: SignalRepository = Depends(deps.get_signal_repo),
+                settings: Settings = Depends(deps.get_settings)) -> dict:
+    """Simulate buying shares, rolling the buy fee into weighted avg_cost."""
+    tk = body.ticker.strip().upper()
+    if not tk:
+        raise HTTPException(status_code=400, detail="Kode saham tidak valid")
+    cfg = _config(config_repo, settings)
+    fee_pct = body.fee_pct if body.fee_pct is not None else float(cfg.get("fee_buy_pct", 0.1513))
+    gross = body.lots * 100 * body.price
+    fee = gross * (fee_pct / 100.0)
+    total_buy_cost = gross + fee
+
+    hmap = dict(cfg.get("holdings") or {})
+    cur = hmap.get(tk) or {"lots": 0, "avg_cost": 0.0}
+    old_lots = int(cur.get("lots", 0))
+    old_cost = old_lots * 100 * float(cur.get("avg_cost", 0))
+    new_lots = old_lots + body.lots
+    new_avg_cost = (old_cost + total_buy_cost) / (new_lots * 100)
+
+    hmap[tk] = {"lots": new_lots, "avg_cost": round(new_avg_cost, 2)}
+    cfg["holdings"] = hmap
+    config_repo.save(cfg)
+
+    state = _scan(cfg)
+    state["last_trade"] = {
+        "action": "BUY",
+        "ticker": tk,
+        "lots": body.lots,
+        "price": body.price,
+        "fee_pct": fee_pct,
+        "fee": round(fee, 0),
+        "gross": round(gross, 0),
+        "net": round(total_buy_cost, 0),
+        "avg_cost": round(new_avg_cost, 2),
+    }
+    signal_repo.save(state, live.history_entry(state))
+    return state
+
+
+@router.post("/sell")
+def sell_holding(body: TradeRequest,
+                 config_repo: ConfigRepository = Depends(deps.get_config_repo),
+                 signal_repo: SignalRepository = Depends(deps.get_signal_repo),
+                 settings: Settings = Depends(deps.get_settings)) -> dict:
+    """Simulate selling shares, deducting sell fee and applying realized P&L to capital."""
+    tk = body.ticker.strip().upper()
+    cfg = _config(config_repo, settings)
+    hmap = dict(cfg.get("holdings") or {})
+    cur = hmap.get(tk)
+    if not cur or int(cur.get("lots", 0)) <= 0:
+        raise HTTPException(status_code=404, detail=f"Posisi {tk} tidak ditemukan")
+    held_lots = int(cur.get("lots", 0))
+    if body.lots > held_lots:
+        raise HTTPException(status_code=400, detail=f"Lot jual ({body.lots}) melebihi lot dimiliki ({held_lots})")
+
+    fee_pct = body.fee_pct if body.fee_pct is not None else float(cfg.get("fee_sell_pct", 0.2513))
+    avg_cost = float(cur.get("avg_cost", 0))
+    gross_sell = body.lots * 100 * body.price
+    fee = gross_sell * (fee_pct / 100.0)
+    net_proceeds = gross_sell - fee
+    cost_basis = body.lots * 100 * avg_cost
+    realized_pnl = net_proceeds - cost_basis
+
+    old_capital = float(cfg.get("capital", 0))
+    new_capital = max(0.0, old_capital + realized_pnl)
+    cfg["capital"] = round(new_capital, 0)
+
+    rem_lots = held_lots - body.lots
+    if rem_lots > 0:
+        hmap[tk] = {"lots": rem_lots, "avg_cost": avg_cost}
+    else:
+        hmap.pop(tk, None)
+    cfg["holdings"] = hmap
+    config_repo.save(cfg)
+
+    state = _scan(cfg)
+    state["last_trade"] = {
+        "action": "SELL",
+        "ticker": tk,
+        "lots": body.lots,
+        "price": body.price,
+        "fee_pct": fee_pct,
+        "fee": round(fee, 0),
+        "gross": round(gross_sell, 0),
+        "net": round(net_proceeds, 0),
+        "realized_pnl": round(realized_pnl, 0),
+        "old_capital": round(old_capital, 0),
+        "new_capital": round(new_capital, 0),
+    }
     signal_repo.save(state, live.history_entry(state))
     return state
 

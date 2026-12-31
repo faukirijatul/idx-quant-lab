@@ -34,8 +34,8 @@ def default_config(settings=None) -> dict:
         "stop_loss_pct": DEFAULT_STOP * 100,
         "trend_filter": 0,
         "min_turnover_bn": 20,
-        "fee_buy_pct": 0.15,
-        "fee_sell_pct": 0.25,
+        "fee_buy_pct": 0.1513,
+        "fee_sell_pct": 0.2513,
         "paper": True,
         "broker_note": "Eksekusi manual di app broker. Sistem tidak mengirim order.",
         "holdings": {},  # {"ADRO": {"lots": 100, "avg_cost": 2500}}

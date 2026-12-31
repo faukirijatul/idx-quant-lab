@@ -29,11 +29,20 @@ class ConfigUpdate(BaseModel):
     stop_loss_pct: Optional[float] = None
     trend_filter: Optional[int] = None
     min_turnover_bn: Optional[float] = None
+    fee_buy_pct: Optional[float] = None
+    fee_sell_pct: Optional[float] = None
     paper: Optional[bool] = None
 
 
 class HoldingsUpdate(BaseModel):
     holdings: Dict[str, Holding] = Field(default_factory=dict)
+
+
+class TradeRequest(BaseModel):
+    ticker: str
+    lots: int = Field(gt=0)
+    price: float = Field(gt=0)
+    fee_pct: Optional[float] = Field(default=None, ge=0)
 
 
 class TelegramMessage(BaseModel):

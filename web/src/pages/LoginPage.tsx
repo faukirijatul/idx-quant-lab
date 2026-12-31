@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import Spinner from '@/components/ui/Spinner'
 import { apiLogin, getToken, saveAuth } from '@/lib/auth'
 
 export default function LoginPage() {
@@ -75,8 +76,15 @@ export default function LoginPage() {
             />
           </label>
 
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Memproses…' : 'Masuk'}
+          <button type="submit" className="btn-primary w-full inline-flex items-center justify-center gap-2" disabled={loading}>
+            {loading ? (
+              <>
+                <Spinner />
+                Memproses…
+              </>
+            ) : (
+              'Masuk'
+            )}
           </button>
         </form>
 

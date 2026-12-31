@@ -1,6 +1,6 @@
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPost } from '@/lib/api'
-import type { LiveState, ScanRequest, ConfigUpdate, HoldingsUpdate } from '@/types'
+import type { LiveState, ScanRequest, ConfigUpdate, HoldingsUpdate, TradeRequest } from '@/types'
 
 export function useLiveState() {
   const {
@@ -37,8 +37,12 @@ export function useScan() {
 }
 
 export function useConfig() {
+  const qc = useQueryClient()
   const configMutation = useMutation({
     mutationFn: (body: ConfigUpdate) => apiPost<LiveState>('/api/live/config', body),
+    onSuccess: (data) => {
+      qc.setQueryData(['live-state'], data)
+    },
     retry: 1,
   })
   return {
@@ -49,14 +53,50 @@ export function useConfig() {
 }
 
 export function useHoldings() {
+  const qc = useQueryClient()
   const holdingsMutation = useMutation({
     mutationFn: (body: HoldingsUpdate) => apiPost<LiveState>('/api/live/holdings', body),
+    onSuccess: (data) => {
+      qc.setQueryData(['live-state'], data)
+    },
     retry: 1,
   })
   return {
     updateHoldings: holdingsMutation.mutateAsync,
     isSaving: holdingsMutation.isPending,
     holdingsError: holdingsMutation.error,
+  }
+}
+
+export function useBuyHolding() {
+  const qc = useQueryClient()
+  const buyMutation = useMutation({
+    mutationFn: (body: TradeRequest) => apiPost<LiveState>('/api/live/buy', body),
+    onSuccess: (data) => {
+      qc.setQueryData(['live-state'], data)
+    },
+    retry: 0,
+  })
+  return {
+    buyHolding: buyMutation.mutateAsync,
+    isBuying: buyMutation.isPending,
+    buyError: buyMutation.error,
+  }
+}
+
+export function useSellHolding() {
+  const qc = useQueryClient()
+  const sellMutation = useMutation({
+    mutationFn: (body: TradeRequest) => apiPost<LiveState>('/api/live/sell', body),
+    onSuccess: (data) => {
+      qc.setQueryData(['live-state'], data)
+    },
+    retry: 0,
+  })
+  return {
+    sellHolding: sellMutation.mutateAsync,
+    isSelling: sellMutation.isPending,
+    sellError: sellMutation.error,
   }
 }
 

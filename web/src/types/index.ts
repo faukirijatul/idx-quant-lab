@@ -171,6 +171,7 @@ export interface LiveState {
   next_rebalance: string
   days_to_rebalance: number
   capital: number
+  effective_capital?: number
   benchmark: {
     name: string
     level: number
@@ -192,6 +193,20 @@ export interface LiveState {
   phase_text: string
   instructions: string[]
   exec_date: string
+  last_trade?: {
+    action: 'BUY' | 'SELL'
+    ticker: string
+    lots: number
+    price: number
+    fee_pct: number
+    fee: number
+    gross: number
+    net: number
+    avg_cost?: number
+    realized_pnl?: number
+    old_capital?: number
+    new_capital?: number
+  }
 }
 
 export interface Candidate {
@@ -275,11 +290,20 @@ export interface ConfigUpdate {
   stop_loss_pct?: number
   trend_filter?: number
   min_turnover_bn?: number
+  fee_buy_pct?: number
+  fee_sell_pct?: number
   paper?: boolean
 }
 
 export interface HoldingsUpdate {
   holdings: Record<string, Holding>
+}
+
+export interface TradeRequest {
+  ticker: string
+  lots: number
+  price: number
+  fee_pct?: number
 }
 
 export interface TelegramTestRequest {

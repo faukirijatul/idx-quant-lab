@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Spinner from '@/components/ui/Spinner'
 import { apiRegister, getToken, getStoredUser } from '@/lib/auth'
 import { useToast } from '@/lib/toast'
 
@@ -131,8 +132,15 @@ export default function RegisterPage() {
             />
           </label>
 
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Mendaftar…' : 'Daftar'}
+          <button type="submit" className="btn-primary w-full inline-flex items-center justify-center gap-2" disabled={loading}>
+            {loading ? (
+              <>
+                <Spinner />
+                Mendaftar…
+              </>
+            ) : (
+              'Daftar'
+            )}
           </button>
         </form>
 
